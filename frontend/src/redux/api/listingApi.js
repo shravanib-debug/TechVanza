@@ -24,6 +24,13 @@ export const listingApi = apiSlice.injectEndpoints({
             query: () => '/listings/my-listings',
             providesTags: ['Listings'],
         }),
+        getAvailableMaterials: builder.query({
+            query: (params = {}) => ({
+                url: '/listings/available-materials',
+                params,
+            }),
+            providesTags: ['Listings'],
+        }),
         createListing: builder.mutation({
             query: (listing) => ({
                 url: '/listings',
@@ -66,6 +73,7 @@ export const {
     useGetListingQuery,
     useGetNearbyListingsQuery,
     useGetMyListingsQuery,
+    useGetAvailableMaterialsQuery,
     useCreateListingMutation,
     useUpdateListingMutation,
     useDeleteListingMutation,

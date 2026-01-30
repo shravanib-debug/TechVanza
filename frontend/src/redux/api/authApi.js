@@ -50,6 +50,37 @@ export const authApi = apiSlice.injectEndpoints({
                 body: data,
             }),
         }),
+        // Profile
+        getProfile: builder.query({
+            query: () => '/auth/me',
+            providesTags: ['User'],
+        }),
+        updateProfile: builder.mutation({
+            query: (data) => ({
+                url: '/users/profile',
+                method: 'PATCH',
+                body: data,
+            }),
+            invalidatesTags: ['User'],
+        }),
+        updatePreferences: builder.mutation({
+            query: (data) => ({
+                url: '/users/preferences',
+                method: 'PATCH',
+                body: data,
+            }),
+            invalidatesTags: ['User'],
+        }),
+        changePassword: builder.mutation({
+            query: (data) => ({
+                url: '/users/change-password',
+                method: 'POST',
+                body: data,
+            }),
+        }),
+        getUserStats: builder.query({
+            query: () => '/users/stats',
+        }),
     }),
 });
 
@@ -61,4 +92,9 @@ export const {
     useVerifyOtpMutation,
     useForgotPasswordMutation,
     useResetPasswordMutation,
+    useGetProfileQuery,
+    useUpdateProfileMutation,
+    useUpdatePreferencesMutation,
+    useChangePasswordMutation,
+    useGetUserStatsQuery,
 } = authApi;
