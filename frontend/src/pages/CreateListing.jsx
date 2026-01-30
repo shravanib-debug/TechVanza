@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 import { useNavigate } from 'react-router-dom';
@@ -10,11 +10,24 @@ import {
     Alert,
     Grid,
     Divider,
+    IconButton,
+    CircularProgress,
+    Autocomplete,
+    TextField,
+    Collapse,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import DeleteIcon from '@mui/icons-material/Delete';
+import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternate';
+import MyLocationIcon from '@mui/icons-material/MyLocation';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { Input, Button, Select } from '../components/common';
-import { useCreateListingMutation } from '../redux/api/listingApi';
+import { useCreateListingMutation, useGetListingsQuery } from '../redux/api/listingApi';
+import { useUploadImagesMutation } from '../redux/api/uploadApi';
+import { useSelector } from 'react-redux';
 
 // Earth theme colors
 const colors = {
@@ -66,7 +79,164 @@ const qualities = [
 
 const CreateListing = () => {
     const navigate = useNavigate();
+    const { user } = useSelector((state) => state.auth);
+    const isRecycler = user?.role === 'recycler';
+    
     const [createListing, { isLoading, error }] = useCreateListingMutation();
+    const [uploadImages, { isLoading: isUploading }] = useUploadImagesMutation();
+    
+    // Fetch waste listings for autofill (recyclers only)
+    const { data: wasteListings = [] } = useGetListingsQuery(
+        { sourceType: 'waste', status: 'active' },
+        { skip: !isRecycler }
+    );
+    
+    // Image upload state
+    const [images, setImages] = useState([]);
+    const [imageFiles, setImageFiles] = useState([]);
+    const [uploadError, setUploadError] = useState('');
+    const fileInputRef = useRef(null);
+    
+    // Autofill state
+    const [selectedWaste, setSelectedWaste] = useState(null);
+    const [showAutofill, setShowAutofill] = useState(false);
+    
+    // Location state
+    const [coordinates, setCoordinates] = useState(null);
+    const [locationLoading, setLocationLoading] = useState(false);
+    const [locationError, setLocationError] = useState('');
+    const [isDefaultLocation, setIsDefaultLocation] = useState(false);
+
+    // Get user's current location
+    const handleGetLocation = () => {
+        if (!navigator.geolocation) {
+            setLocationError('Geolocation is not supported by your browser');
+            // Use default Delhi coordinates
+            setCoordinates({ lat: 28.6139, lng: 77.2090 });
+            setIsDefaultLocation(true);
+            return;
+        }
+        
+        setLocationLoading(true);
+        setLocationError('');
+        
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                setCoordinates({
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude
+                });
+                setLocationLoading(false);
+                setLocationError('');
+                setIsDefaultLocation(false);
+            },
+            (error) => {
+                setLocationLoading(false);
+                // Set default coordinates (Delhi) so listing can still be created
+                setCoordinates({ lat: 28.6139, lng: 77.2090 });
+                setIsDefaultLocation(true);
+            },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+        );
+    };
+
+    // Try to get location on component mount
+    useEffect(() => {
+        // Set default immediately, then try to get actual location
+        setCoordinates({ lat: 28.6139, lng: 77.2090 });
+        setIsDefaultLocation(true);
+        
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    setCoordinates({
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude
+                    });
+                    setIsDefaultLocation(false);
+                },
+                () => {
+                    // Keep default coordinates on error
+                },
+                { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+            );
+        }
+    }, []);
+
+    // Handle autofill from selected waste listing
+    const handleAutofill = (event, waste) => {
+        setSelectedWaste(waste);
+        if (waste) {
+            formik.setValues({
+                ...formik.values,
+                title: `Recycled ${waste.category.charAt(0).toUpperCase() + waste.category.slice(1)}`,
+                description: `Recycled material from: ${waste.title}. Original description: ${waste.description || 'N/A'}`,
+                category: waste.category,
+                quantity: waste.quantity,
+                unit: waste.unit,
+                quality: waste.quality || 'A',
+                price: Math.round(waste.price * 1.2), // Suggest 20% higher price for recycled
+                address: waste.location?.address || '',
+            });
+            
+            // Set coordinates from source listing if available
+            if (waste.location?.coordinates?.length === 2) {
+                setCoordinates({
+                    lng: waste.location.coordinates[0],
+                    lat: waste.location.coordinates[1]
+                });
+                setIsDefaultLocation(false); // Source listing location is real
+            }
+        }
+    };
+
+    // Handle file selection
+    const handleFileSelect = (event) => {
+        const files = Array.from(event.target.files);
+        const maxFiles = 5;
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        
+        setUploadError('');
+        
+        // Validate files
+        const validFiles = files.filter(file => {
+            if (!file.type.startsWith('image/')) {
+                setUploadError('Only image files are allowed');
+                return false;
+            }
+            if (file.size > maxSize) {
+                setUploadError('Each image must be less than 5MB');
+                return false;
+            }
+            return true;
+        });
+        
+        // Check total count
+        if (images.length + validFiles.length > maxFiles) {
+            setUploadError(`Maximum ${maxFiles} images allowed`);
+            return;
+        }
+        
+        // Create preview URLs and add to state
+        const newImages = validFiles.map(file => ({
+            file,
+            preview: URL.createObjectURL(file),
+            id: Date.now() + Math.random(),
+        }));
+        
+        setImages(prev => [...prev, ...newImages]);
+        setImageFiles(prev => [...prev, ...validFiles]);
+        
+        // Clear input
+        event.target.value = '';
+    };
+
+    // Remove an image
+    const handleRemoveImage = (index) => {
+        URL.revokeObjectURL(images[index].preview);
+        setImages(prev => prev.filter((_, i) => i !== index));
+        setImageFiles(prev => prev.filter((_, i) => i !== index));
+    };
 
     const formik = useFormik({
         initialValues: {
@@ -82,16 +252,48 @@ const CreateListing = () => {
         validationSchema: validationSchema,
         onSubmit: async (values) => {
             try {
+                let uploadedImageUrls = [];
+                
+                // Upload images first if any
+                if (imageFiles.length > 0) {
+                    const formData = new FormData();
+                    imageFiles.forEach(file => {
+                        formData.append('files', file);
+                    });
+                    formData.append('folder', 'listings');
+                    
+                    const uploadResult = await uploadImages(formData).unwrap();
+                    uploadedImageUrls = uploadResult.urls || uploadResult.map(r => r.url) || [];
+                }
+                
                 const payload = {
                     ...values,
+                    images: uploadedImageUrls,
                     location: {
                         type: 'Point',
-                        coordinates: [77.2090, 28.6139],
+                        coordinates: coordinates 
+                            ? [coordinates.lng, coordinates.lat] 
+                            : [77.2090, 28.6139], // Default to Delhi if no location
                         address: values.address
                     }
                 };
+                
+                // For recyclers, add originalSource if a waste listing was selected
+                if (isRecycler && selectedWaste) {
+                    payload.originalSource = {
+                        originalListingId: selectedWaste._id,
+                        generator: selectedWaste.seller?._id || selectedWaste.seller,
+                        processedDate: new Date(),
+                    };
+                } else if (isRecycler) {
+                    // Recycler without selecting a source - add empty originalSource
+                    payload.originalSource = {
+                        processedDate: new Date(),
+                    };
+                }
+                
                 await createListing(payload).unwrap();
-                navigate('/listings');
+                navigate('/my-listings');
             } catch (err) {
                 console.error('Failed to create listing:', err);
             }
@@ -194,6 +396,77 @@ const CreateListing = () => {
                         </Alert>
                     )}
 
+                    {/* Autofill Section for Recyclers */}
+                    {isRecycler && wasteListings?.length > 0 && (
+                        <Paper
+                            sx={{
+                                p: 2,
+                                mb: 3,
+                                borderRadius: 2.5,
+                                backgroundColor: colors.sapGreenSubtle,
+                                border: `1px solid ${colors.sapGreen}20`,
+                            }}
+                        >
+                            <Box 
+                                sx={{ 
+                                    display: 'flex', 
+                                    alignItems: 'center', 
+                                    gap: 1, 
+                                    mb: showAutofill ? 2 : 0,
+                                    cursor: 'pointer',
+                                }}
+                                onClick={() => setShowAutofill(!showAutofill)}
+                            >
+                                <AutoAwesomeIcon sx={{ color: colors.sapGreen }} />
+                                <Typography sx={{ color: colors.forestGreen, fontWeight: 600, flex: 1 }}>
+                                    Quick Fill from Waste Listings
+                                </Typography>
+                                <Typography variant="caption" sx={{ color: colors.taupe }}>
+                                    {showAutofill ? 'Hide' : 'Click to expand'}
+                                </Typography>
+                            </Box>
+                            
+                            <Collapse in={showAutofill}>
+                                <Autocomplete
+                                    options={wasteListings || []}
+                                    getOptionLabel={(option) => 
+                                        `${option.title} - ${option.category} (${option.quantity} ${option.unit})`
+                                    }
+                                    value={selectedWaste}
+                                    onChange={handleAutofill}
+                                    renderOption={(props, option) => (
+                                        <Box component="li" {...props}>
+                                            <Box>
+                                                <Typography sx={{ fontWeight: 600, color: colors.forestGreen }}>
+                                                    {option.title}
+                                                </Typography>
+                                                <Typography variant="caption" sx={{ color: colors.taupe }}>
+                                                    {option.category} • {option.quantity} {option.unit} • ₹{option.price}/{option.unit}
+                                                </Typography>
+                                            </Box>
+                                        </Box>
+                                    )}
+                                    renderInput={(params) => (
+                                        <TextField
+                                            {...params}
+                                            placeholder="Search waste listings to autofill..."
+                                            size="small"
+                                            sx={{
+                                                '& .MuiOutlinedInput-root': {
+                                                    backgroundColor: colors.warmWhite,
+                                                    borderRadius: 2,
+                                                },
+                                            }}
+                                        />
+                                    )}
+                                />
+                                <Typography variant="caption" sx={{ color: colors.taupe, mt: 1, display: 'block' }}>
+                                    Select a waste listing to auto-fill form fields. You can modify values after.
+                                </Typography>
+                            </Collapse>
+                        </Paper>
+                    )}
+
                     <form onSubmit={formik.handleSubmit}>
                         <Grid container spacing={3}>
                             {/* Material Information Section */}
@@ -239,6 +512,133 @@ const CreateListing = () => {
                                     sx={inputSx}
                                 />
                             </Grid>
+
+                            {/* Image Upload Section */}
+                            <Grid item xs={12}>
+                                <Typography 
+                                    variant="subtitle2" 
+                                    sx={{ 
+                                        color: colors.forestGreen, 
+                                        fontWeight: 600, 
+                                        mb: 1.5,
+                                    }}
+                                >
+                                    Material Images (Optional)
+                                </Typography>
+                                <Typography 
+                                    variant="body2" 
+                                    sx={{ color: colors.taupe, mb: 2, fontSize: '0.85rem' }}
+                                >
+                                    Add up to 5 images to showcase your material. Good photos increase buyer interest.
+                                </Typography>
+                                
+                                {uploadError && (
+                                    <Alert 
+                                        severity="warning" 
+                                        sx={{ mb: 2, borderRadius: 2 }}
+                                        onClose={() => setUploadError('')}
+                                    >
+                                        {uploadError}
+                                    </Alert>
+                                )}
+                                
+                                {/* Image Upload Area */}
+                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+                                    {/* Existing Images */}
+                                    {images.map((image, index) => (
+                                        <Box
+                                            key={image.id}
+                                            sx={{
+                                                position: 'relative',
+                                                width: 120,
+                                                height: 120,
+                                                borderRadius: 2.5,
+                                                overflow: 'hidden',
+                                                border: `2px solid ${colors.clay}`,
+                                            }}
+                                        >
+                                            <img
+                                                src={image.preview}
+                                                alt={`Preview ${index + 1}`}
+                                                style={{
+                                                    width: '100%',
+                                                    height: '100%',
+                                                    objectFit: 'cover',
+                                                }}
+                                            />
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => handleRemoveImage(index)}
+                                                sx={{
+                                                    position: 'absolute',
+                                                    top: 4,
+                                                    right: 4,
+                                                    backgroundColor: 'rgba(255,255,255,0.9)',
+                                                    '&:hover': {
+                                                        backgroundColor: '#FAECEC',
+                                                        color: '#8B4444',
+                                                    },
+                                                }}
+                                            >
+                                                <DeleteIcon sx={{ fontSize: 18 }} />
+                                            </IconButton>
+                                        </Box>
+                                    ))}
+                                    
+                                    {/* Add Image Button */}
+                                    {images.length < 5 && (
+                                        <Box
+                                            onClick={() => fileInputRef.current?.click()}
+                                            sx={{
+                                                width: 120,
+                                                height: 120,
+                                                borderRadius: 2.5,
+                                                border: `2px dashed ${colors.clayDark}`,
+                                                backgroundColor: colors.sandLight,
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                cursor: 'pointer',
+                                                transition: 'all 0.2s ease',
+                                                '&:hover': {
+                                                    borderColor: colors.sapGreen,
+                                                    backgroundColor: colors.sapGreenSubtle,
+                                                },
+                                            }}
+                                        >
+                                            {isUploading ? (
+                                                <CircularProgress size={24} sx={{ color: colors.sapGreen }} />
+                                            ) : (
+                                                <>
+                                                    <AddPhotoAlternateIcon sx={{ fontSize: 32, color: colors.taupe, mb: 0.5 }} />
+                                                    <Typography variant="caption" sx={{ color: colors.taupe, fontWeight: 500 }}>
+                                                        Add Photo
+                                                    </Typography>
+                                                </>
+                                            )}
+                                        </Box>
+                                    )}
+                                </Box>
+                                
+                                {/* Hidden File Input */}
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    multiple
+                                    onChange={handleFileSelect}
+                                    style={{ display: 'none' }}
+                                />
+                                
+                                <Typography 
+                                    variant="caption" 
+                                    sx={{ color: colors.taupe, mt: 1.5, display: 'block' }}
+                                >
+                                    {images.length}/5 images • JPG, PNG up to 5MB each
+                                </Typography>
+                            </Grid>
+
                             <Grid item xs={12} sm={6}>
                                 <Select
                                     name="category"
@@ -350,6 +750,54 @@ const CreateListing = () => {
                                     helperText={formik.touched.address && formik.errors.address}
                                     sx={inputSx}
                                 />
+                            </Grid>
+                            
+                            <Grid item xs={12}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+                                    <Button
+                                        type="button"
+                                        onClick={handleGetLocation}
+                                        disabled={locationLoading}
+                                        startIcon={locationLoading ? <CircularProgress size={18} /> : <MyLocationIcon />}
+                                        sx={{
+                                            backgroundColor: (coordinates && !isDefaultLocation) ? colors.sapGreen : colors.clayDark,
+                                            color: colors.warmWhite,
+                                            borderRadius: 2.5,
+                                            px: 2,
+                                            py: 1,
+                                            textTransform: 'none',
+                                            fontWeight: 600,
+                                            '&:hover': {
+                                                backgroundColor: (coordinates && !isDefaultLocation) ? colors.sapGreenLight : colors.taupe,
+                                            },
+                                        }}
+                                    >
+                                        {locationLoading ? 'Getting Location...' : 'Use My Location'}
+                                    </Button>
+                                    
+                                    {coordinates && !isDefaultLocation && (
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                            <CheckCircleIcon sx={{ color: colors.sapGreen, fontSize: 20 }} />
+                                            <Typography variant="body2" sx={{ color: colors.sapGreen, fontWeight: 500 }}>
+                                                Your location captured
+                                            </Typography>
+                                        </Box>
+                                    )}
+                                    
+                                    {coordinates && isDefaultLocation && (
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                            <CheckCircleIcon sx={{ color: colors.taupe, fontSize: 20 }} />
+                                            <Typography variant="body2" sx={{ color: colors.taupe, fontWeight: 500 }}>
+                                                Using default location (Delhi)
+                                            </Typography>
+                                        </Box>
+                                    )}
+                                </Box>
+                                <Typography variant="caption" sx={{ color: colors.taupe, mt: 0.5, display: 'block' }}>
+                                    {isDefaultLocation 
+                                        ? 'Click the button to try capturing your actual GPS location' 
+                                        : 'Your GPS coordinates will be used for map visibility'}
+                                </Typography>
                             </Grid>
 
                             {/* Action Buttons */}

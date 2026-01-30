@@ -26,9 +26,12 @@ const createListing = async (listingBody, userId, userRole) => {
         sourceType: userRole === 'generator' ? 'waste' : 'recycled',
     };
     
-    // If recycler, require original source information
-    if (userRole === 'recycler' && !listingBody.originalSource) {
-        throw new Error('Recyclers must provide original source information.');
+    // If recycler, set default originalSource if not provided
+    if (userRole === 'recycler') {
+        listingData.originalSource = listingBody.originalSource || {
+            processedBy: userId,
+            processedDate: new Date(),
+        };
     }
     
     return Listing.create(listingData);

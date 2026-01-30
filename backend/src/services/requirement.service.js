@@ -40,8 +40,8 @@ const getRequirements = async (filter = {}, options = {}) => {
 
     const requirements = await Requirement
         .find({ ...filter, ...queryFilter })
-        .populate('manufacturer', 'name email avatar trustScore')
-        .populate('responses.supplier', 'name email avatar trustScore')
+        .populate('manufacturer', 'name email avatar company trustScore')
+        .populate('responses.supplier', 'name email avatar company trustScore')
         .sort(sortOptions)
         .limit(limit * 1)
         .skip((page - 1) * limit)

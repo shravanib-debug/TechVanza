@@ -1,10 +1,26 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
+const path = require('path');
+const fs = require('fs');
 const server = require('./server');
 const logger = require('./config/logger');
 const { connectDB } = require('./config/database');
 
 let httpServer;
+
+// Create uploads directory for local file storage
+const uploadsDir = path.join(__dirname, '../uploads/images');
+if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+    logger.info('Created local uploads directory');
+}
+
+// Log storage mode
+if (!process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) {
+    logger.info('Using LOCAL file storage (AWS credentials not configured)');
+} else {
+    logger.info('Using AWS S3 for file storage');
+}
 
 // Handle uncaught exceptions
 process.on('uncaughtException', (err) => {

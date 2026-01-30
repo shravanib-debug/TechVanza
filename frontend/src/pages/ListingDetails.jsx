@@ -12,7 +12,9 @@ import {
     Stack,
     Avatar,
     Breadcrumbs,
-    Link
+    Link,
+    Snackbar,
+    Alert
 } from '@mui/material';
 import {
     LocationOn,
@@ -26,8 +28,7 @@ import {
     LocalShipping
 } from '@mui/icons-material';
 import { useGetListingQuery } from '../redux/api/listingApi';
-import { usePlaceOrderMutation } from '../redux/api/transactionApi';
-import { Loader } from '../components/common';
+import { Loader, PlaceOrderDialog } from '../components/common';
 import { useDispatch, useSelector } from 'react-redux';
 
 // Earth theme colors
@@ -50,21 +51,26 @@ const ListingDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { data: listing, isLoading, error } = useGetListingQuery(id);
-    const [createTransaction, { isLoading: isBuying }] = usePlaceOrderMutation();
     const currentUser = useSelector((state) => state.auth.user);
+    
+    // Order dialog state
+    const [orderDialogOpen, setOrderDialogOpen] = useState(false);
+    const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
-    const handleBuy = async () => {
-        try {
-            await createTransaction({
-                listingId: id,
-                sellerId: listing.seller._id,
-                quantity: listing.quantity,
-                price: listing.price * listing.quantity
-            }).unwrap();
-            navigate('/dashboard');
-        } catch (err) {
-            console.error('Failed to buy:', err);
-        }
+    const handleBuy = () => {
+        setOrderDialogOpen(true);
+    };
+    
+    const handleOrderSuccess = () => {
+        setSnackbar({
+            open: true,
+            message: 'Order placed successfully! Check your orders for updates.',
+            severity: 'success'
+        });
+        // Navigate to orders after a brief delay
+        setTimeout(() => {
+            navigate('/my-orders');
+        }, 2000);
     };
 
     if (isLoading) return <Loader fullScreen />;
@@ -313,14 +319,20 @@ const ListingDetails = () => {
 
                             {/* Action Buttons */}
                             <Box sx={{ mt: 4 }}>
-                                {currentUser?._id !== listing.seller?._id && listing.status === 'active' && (
+                                {/* Show order button if:
+                                    - User is not the seller
+                                    - Listing is active
+                                    - Role matches: recyclers buy waste, manufacturers buy recycled */}
+                                {currentUser?._id !== listing.seller?._id && 
+                                 listing.status === 'active' && 
+                                 ((currentUser?.role === 'recycler' && listing.sourceType === 'waste') ||
+                                  (currentUser?.role === 'manufacturer' && listing.sourceType === 'recycled')) && (
                                     <Button
                                         variant="contained"
                                         size="large"
                                         fullWidth
                                         startIcon={<ShoppingBag />}
                                         onClick={handleBuy}
-                                        disabled={isBuying}
                                         sx={{
                                             py: 1.5,
                                             borderRadius: 3,
@@ -333,7 +345,7 @@ const ListingDetails = () => {
                                             },
                                         }}
                                     >
-                                        {isBuying ? 'Processing...' : 'Buy Now'}
+                                        Place Order
                                     </Button>
                                 )}
                                 {listing.status !== 'active' && (
@@ -355,6 +367,30 @@ const ListingDetails = () => {
                         </Box>
                     </Grid>
                 </Grid>
+                
+                {/* Place Order Dialog */}
+                <PlaceOrderDialog
+                    open={orderDialogOpen}
+                    onClose={() => setOrderDialogOpen(false)}
+                    listing={listing}
+                    onSuccess={handleOrderSuccess}
+                />
+                
+                {/* Success Snackbar */}
+                <Snackbar
+                    open={snackbar.open}
+                    autoHideDuration={4000}
+                    onClose={() => setSnackbar({ ...snackbar, open: false })}
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                >
+                    <Alert 
+                        severity={snackbar.severity} 
+                        onClose={() => setSnackbar({ ...snackbar, open: false })}
+                        sx={{ borderRadius: 2 }}
+                    >
+                        {snackbar.message}
+                    </Alert>
+                </Snackbar>
             </Container>
         </Box>
     );

@@ -13,6 +13,13 @@ export const transactionApi = apiSlice.injectEndpoints({
             query: (id) => `/transactions/${id}`,
             providesTags: (result, error, id) => [{ type: 'Transaction', id }],
         }),
+        getMyOrders: builder.query({
+            query: (params) => ({
+                url: '/transactions/my-orders',
+                params,
+            }),
+            providesTags: ['Transaction'],
+        }),
         requestQuote: builder.mutation({
             query: (data) => ({
                 url: '/transactions/quote',
@@ -37,6 +44,14 @@ export const transactionApi = apiSlice.injectEndpoints({
             }),
             invalidatesTags: ['Transaction'],
         }),
+        updateOrder: builder.mutation({
+            query: ({ id, ...data }) => ({
+                url: `/transactions/${id}`,
+                method: 'PATCH',
+                body: data,
+            }),
+            invalidatesTags: ['Transaction'],
+        }),
         cancelTransaction: builder.mutation({
             query: (id) => ({
                 url: `/transactions/${id}/cancel`,
@@ -50,8 +65,10 @@ export const transactionApi = apiSlice.injectEndpoints({
 export const {
     useGetTransactionsQuery,
     useGetTransactionQuery,
+    useGetMyOrdersQuery,
     useRequestQuoteMutation,
     useAcceptQuoteMutation,
     usePlaceOrderMutation,
+    useUpdateOrderMutation,
     useCancelTransactionMutation,
 } = transactionApi;

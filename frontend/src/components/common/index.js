@@ -7,5 +7,7 @@ export { default as Loader } from './Loader';
 export { default as Modal } from './Modal';
 export { default as Navbar } from './Navbar';
 export { default as Pagination } from './Pagination';
+export { default as PlaceOrderDialog } from './PlaceOrderDialog';
 export { default as Select } from './Select';
 export { default as Toast } from './Toast';
+export { default as WasteMap } from './WasteMap';

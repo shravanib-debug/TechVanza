@@ -7,6 +7,8 @@ export const uploadApi = apiSlice.injectEndpoints({
                 url: '/upload/image',
                 method: 'POST',
                 body: formData,
+                // Don't set Content-Type, let browser set it with boundary for FormData
+                formData: true,
             }),
         }),
         uploadImages: builder.mutation({
@@ -14,6 +16,8 @@ export const uploadApi = apiSlice.injectEndpoints({
                 url: '/upload/images',
                 method: 'POST',
                 body: formData,
+                // Don't set Content-Type, let browser set it with boundary for FormData
+                formData: true,
             }),
         }),
         deleteImage: builder.mutation({

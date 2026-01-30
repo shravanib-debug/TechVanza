@@ -22,6 +22,18 @@ const Messages = lazy(() => import('../pages/Messages'));
 const Settings = lazy(() => import('../pages/Settings'));
 const AdminPanel = lazy(() => import('../pages/AdminPanel'));
 const NotFound = lazy(() => import('../pages/NotFound'));
+// New pages for complete functionality
+const MyOrders = lazy(() => import('../pages/MyOrders'));
+const OrderDetails = lazy(() => import('../pages/OrderDetails'));
+const Notifications = lazy(() => import('../pages/Notifications'));
+const RequirementDetails = lazy(() => import('../pages/RequirementDetails'));
+const MyListings = lazy(() => import('../pages/MyListings'));
+const MyRequirements = lazy(() => import('../pages/MyRequirements'));
+const ListingAnalytics = lazy(() => import('../pages/ListingAnalytics'));
+const AvailableRequirements = lazy(() => import('../pages/AvailableRequirements'));
+const ProcessingQueue = lazy(() => import('../pages/ProcessingQueue'));
+const SourcingAnalytics = lazy(() => import('../pages/SourcingAnalytics'));
+const WasteJourney = lazy(() => import('../pages/WasteJourney'));
 
 // Public Layout (without sidebar)
 const PublicLayout = ({ children }) => (
@@ -197,6 +209,95 @@ const AppRoutes = () => {
                         element={
                             <AuthenticatedLayout>
                                 <AdminPanel />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    {/* New Routes */}
+                    <Route
+                        path="/my-orders"
+                        element={
+                            <AuthenticatedLayout>
+                                <MyOrders />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    <Route
+                        path="/orders/:id"
+                        element={
+                            <AuthenticatedLayout>
+                                <OrderDetails />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    <Route
+                        path="/notifications"
+                        element={
+                            <AuthenticatedLayout>
+                                <Notifications />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    <Route
+                        path="/requirements/:id"
+                        element={
+                            <AuthenticatedLayout>
+                                <RequirementDetails />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    <Route
+                        path="/my-listings"
+                        element={
+                            <AuthenticatedLayout>
+                                <MyListings />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    <Route
+                        path="/my-requirements"
+                        element={
+                            <AuthenticatedLayout>
+                                <MyRequirements />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    <Route
+                        path="/analytics"
+                        element={
+                            <AuthenticatedLayout>
+                                <ListingAnalytics />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    <Route
+                        path="/available-requirements"
+                        element={
+                            <AuthenticatedLayout>
+                                <AvailableRequirements />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    <Route
+                        path="/processing-queue"
+                        element={
+                            <AuthenticatedLayout>
+                                <ProcessingQueue />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    <Route
+                        path="/sourcing-analytics"
+                        element={
+                            <AuthenticatedLayout>
+                                <SourcingAnalytics />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    <Route
+                        path="/waste-journey"
+                        element={
+                            <AuthenticatedLayout>
+                                <WasteJourney />
                             </AuthenticatedLayout>
                         }
                     />

@@ -25,6 +25,14 @@ export const messageApi = apiSlice.injectEndpoints({
             }),
             invalidatesTags: ['Message'],
         }),
+        createConversation: builder.mutation({
+            query: (data) => ({
+                url: '/messages/conversations',
+                method: 'POST',
+                body: data,
+            }),
+            invalidatesTags: ['Message'],
+        }),
     }),
 });
 
@@ -33,4 +41,5 @@ export const {
     useGetMessagesQuery,
     useSendMessageMutation,
     useMarkAsReadMutation,
+    useCreateConversationMutation,
 } = messageApi;

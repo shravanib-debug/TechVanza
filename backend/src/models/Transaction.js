@@ -17,14 +17,43 @@ const transactionSchema = mongoose.Schema(
             ref: 'Listing',
             required: true,
         },
-        amount: {
+        quantity: {
+            type: Number,
+            required: true,
+            min: 1,
+        },
+        price: {
             type: Number,
             required: true,
         },
+        totalAmount: {
+            type: Number,
+            required: true,
+        },
+        // Legacy field for backwards compatibility
+        amount: {
+            type: Number,
+        },
         status: {
             type: String,
-            enum: ['pending', 'accepted', 'rejected', 'completed', 'cancelled'],
+            enum: ['pending', 'confirmed', 'in_transit', 'delivered', 'processing', 'completed', 'cancelled', 'accepted', 'rejected'],
             default: 'pending',
+        },
+        deliveryOption: {
+            type: String,
+            enum: ['pickup', 'delivery'],
+            default: 'pickup',
+        },
+        deliveryAddress: {
+            type: String,
+        },
+        notes: {
+            type: String,
+        },
+        paymentMethod: {
+            type: String,
+            enum: ['wallet', 'bank', 'cod'],
+            default: 'wallet',
         },
         paymentId: {
             type: String,
@@ -34,11 +63,31 @@ const transactionSchema = mongoose.Schema(
             enum: ['pending', 'paid', 'failed', 'refunded'],
             default: 'pending',
         },
+        cancelledBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+        },
+        cancelledAt: {
+            type: Date,
+        },
+        // For tracking provenance in recycled products
+        sourceTransaction: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Transaction',
+        },
     },
     {
         timestamps: true,
     }
 );
+
+// Pre-save to set amount for backwards compatibility
+transactionSchema.pre('save', function(next) {
+    if (!this.amount && this.totalAmount) {
+        this.amount = this.totalAmount;
+    }
+    next();
+});
 
 const Transaction = mongoose.model('Transaction', transactionSchema);
 

@@ -82,9 +82,92 @@ const updateTransactionStatus = async (transactionId, status) => {
     return transaction;
 };
 
+/**
+ * Place an order for a listing
+ * @param {Object} orderData
+ * @returns {Promise<Transaction>}
+ */
+const placeOrder = async (orderData) => {
+    const { listingId, buyer, quantity, deliveryOption, deliveryAddress, notes, paymentMethod, totalAmount } = orderData;
+    
+    const listing = await Listing.findById(listingId);
+    if (!listing) {
+        const error = new Error('Listing not found');
+        error.statusCode = httpStatus.NOT_FOUND;
+        throw error;
+    }
+
+    if (listing.status !== 'active') {
+        const error = new Error('Listing is not available');
+        error.statusCode = httpStatus.BAD_REQUEST;
+        throw error;
+    }
+
+    if (quantity > listing.quantity) {
+        const error = new Error('Requested quantity exceeds available quantity');
+        error.statusCode = httpStatus.BAD_REQUEST;
+        throw error;
+    }
+
+    // Create transaction/order
+    const transaction = await Transaction.create({
+        listing: listingId,
+        buyer,
+        seller: listing.seller,
+        quantity,
+        price: listing.price,
+        totalAmount: totalAmount || (listing.price * quantity),
+        deliveryOption,
+        deliveryAddress,
+        notes,
+        paymentMethod,
+        status: 'pending',
+    });
+
+    // Update listing quantity
+    listing.quantity -= quantity;
+    if (listing.quantity <= 0) {
+        listing.status = 'sold';
+    }
+    await listing.save();
+
+    return transaction.populate(['buyer', 'seller', 'listing']);
+};
+
+/**
+ * Update transaction
+ * @param {ObjectId} transactionId
+ * @param {Object} updateBody
+ * @returns {Promise<Transaction>}
+ */
+const updateTransaction = async (transactionId, updateBody) => {
+    const transaction = await Transaction.findById(transactionId);
+    if (!transaction) {
+        const error = new Error('Transaction not found');
+        error.statusCode = httpStatus.NOT_FOUND;
+        throw error;
+    }
+    
+    Object.assign(transaction, updateBody);
+    await transaction.save();
+
+    // If completed, update listing status
+    if (updateBody.status === 'completed') {
+        const listing = await Listing.findById(transaction.listing);
+        if (listing && listing.quantity <= 0) {
+            listing.status = 'sold';
+            await listing.save();
+        }
+    }
+
+    return transaction.populate(['buyer', 'seller', 'listing']);
+};
+
 module.exports = {
     createTransaction,
     queryTransactions,
     getTransactionById,
-    updateTransactionStatus
+    updateTransactionStatus,
+    placeOrder,
+    updateTransaction,
 };

@@ -8,3 +8,4 @@ export * from './walletApi';
 export * from './messageApi';
 export * from './uploadApi';
 export * from './adminApi';
+export * from './notificationApi';

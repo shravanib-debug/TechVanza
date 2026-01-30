@@ -171,10 +171,14 @@ const getAvailableRequirements = catchAsync(async (req, res) => {
 
     const filter = { status: 'active' };
     const options = {
-        sortBy: req.query.sortBy,
-        limit: parseInt(req.query.limit) || 10,
+        sortBy: req.query.sortBy || 'createdAt:desc',
+        limit: parseInt(req.query.limit) || 20,
         page: parseInt(req.query.page) || 1,
     };
+
+    // Add optional filters
+    if (req.query.category) filter.category = req.query.category.toLowerCase();
+    if (req.query.urgency) filter.urgency = req.query.urgency;
 
     const result = await requirementService.getRequirements(filter, options);
     res.send(result);

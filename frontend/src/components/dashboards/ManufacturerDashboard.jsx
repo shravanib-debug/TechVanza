@@ -15,7 +15,9 @@ import {
     ListItemSecondaryAction,
     IconButton,
     Divider,
-    Fab
+    Fab,
+    Avatar,
+    LinearProgress,
 } from '@mui/material';
 import {
     ShoppingCart as ShoppingCartIcon,
@@ -24,22 +26,37 @@ import {
     TrendingUp as TrendingUpIcon,
     Inventory as InventoryIcon,
     Assignment as AssignmentIcon,
-    Visibility as VisibilityIcon
+    Visibility as VisibilityIcon,
+    LocalShipping as LocalShippingIcon,
+    CheckCircle as CheckCircleIcon,
+    AccessTime as AccessTimeIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useGetAvailableMaterialsQuery } from '../../redux/api/listingApi';
 import { useGetMyRequirementsQuery } from '../../redux/api/requirementApi';
+import { useGetTransactionsQuery } from '../../redux/api/transactionApi';
 
 const ManufacturerDashboard = () => {
     const navigate = useNavigate();
     const [tabValue, setTabValue] = useState(0);
-    const { data: availableRecycledMaterials = [] } = useGetAvailableMaterialsQuery();
-    const { data: myRequirements = [] } = useGetMyRequirementsQuery();
+    const { data: materialsData } = useGetAvailableMaterialsQuery();
+    const { data: requirementsData } = useGetMyRequirementsQuery();
+    const { data: transactionsData } = useGetTransactionsQuery({});
+
+    // Safely extract arrays from API responses
+    const availableRecycledMaterials = Array.isArray(materialsData) ? materialsData : (materialsData?.listings || materialsData?.data || []);
+    const myRequirements = Array.isArray(requirementsData) ? requirementsData : (requirementsData?.requirements || requirementsData?.data || []);
+    const transactions = Array.isArray(transactionsData) ? transactionsData : (transactionsData?.transactions || transactionsData?.data || []);
 
     const activeRequirements = myRequirements.filter(req => req.status === 'open');
     const totalMaterialsSourced = availableRecycledMaterials.reduce((total, material) => 
         total + (material.quantity || 0), 0
     );
+    
+    // Order stats
+    const myOrders = transactions.filter(t => t.type === 'purchase' || t.buyer);
+    const pendingOrders = myOrders.filter(o => ['pending', 'confirmed', 'processing', 'shipped'].includes(o.status));
+    const completedOrders = myOrders.filter(o => ['completed', 'delivered'].includes(o.status));
 
     const handleTabChange = (event, newValue) => {
         setTabValue(newValue);
@@ -106,27 +123,27 @@ const ManufacturerDashboard = () => {
                     </Card>
                 </Grid>
                 <Grid item xs={12} sm={6} md={3}>
-                    <Card>
+                    <Card sx={{ cursor: 'pointer' }} onClick={() => navigate('/my-orders')}>
                         <CardContent sx={{ textAlign: 'center' }}>
-                            <TrendingUpIcon sx={{ fontSize: 40, color: 'info.main', mb: 1 }} />
+                            <LocalShippingIcon sx={{ fontSize: 40, color: 'info.main', mb: 1 }} />
                             <Typography variant="h4" color="info.main">
-                                {totalMaterialsSourced.toFixed(1)}
+                                {pendingOrders.length}
                             </Typography>
                             <Typography variant="body2" color="text.secondary">
-                                kg Materials Sourced
+                                Orders In Progress
                             </Typography>
                         </CardContent>
                     </Card>
                 </Grid>
                 <Grid item xs={12} sm={6} md={3}>
-                    <Card>
+                    <Card sx={{ cursor: 'pointer' }} onClick={() => navigate('/sourcing-analytics')}>
                         <CardContent sx={{ textAlign: 'center' }}>
-                            <BusinessIcon sx={{ fontSize: 40, color: 'warning.main', mb: 1 }} />
+                            <TrendingUpIcon sx={{ fontSize: 40, color: 'warning.main', mb: 1 }} />
                             <Typography variant="h4" color="warning.main">
-                                92%
+                                {completedOrders.length}
                             </Typography>
                             <Typography variant="body2" color="text.secondary">
-                                Requirement Fill Rate
+                                Orders Completed
                             </Typography>
                         </CardContent>
                     </Card>
@@ -137,9 +154,9 @@ const ManufacturerDashboard = () => {
             <Card>
                 <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
                     <Tabs value={tabValue} onChange={handleTabChange}>
-                        <Tab label="Available Recycled Materials" />
+                        <Tab label="Available Materials" />
                         <Tab label="My Requirements" />
-                        <Tab label="Material Analytics" />
+                        <Tab label="Recent Orders" />
                     </Tabs>
                 </Box>
 
@@ -277,54 +294,87 @@ const ManufacturerDashboard = () => {
                         </Box>
                     )}
 
-                    {/* Material Analytics Tab */}
+                    {/* Recent Orders Tab */}
                     {tabValue === 2 && (
                         <Box>
                             <Typography variant="h6" sx={{ mb: 2 }}>
-                                Material Market Analytics
+                                Recent Orders
                             </Typography>
-                            <Grid container spacing={3}>
-                                <Grid item xs={12} md={6}>
-                                    <Card variant="outlined">
-                                        <CardContent>
-                                            <Typography variant="h6" color="primary">
-                                                Material Categories Available
-                                            </Typography>
-                                            <List dense>
-                                                {Array.from(new Set(availableRecycledMaterials.map(m => m.category)))
-                                                    .map(category => (
-                                                        <ListItem key={category}>
-                                                            <ListItemText
-                                                                primary={category}
-                                                                secondary={`${availableRecycledMaterials.filter(m => m.category === category).length} suppliers`}
-                                                            />
-                                                        </ListItem>
-                                                    ))}
-                                            </List>
-                                        </CardContent>
-                                    </Card>
-                                </Grid>
-                                <Grid item xs={12} md={6}>
-                                    <Card variant="outlined">
-                                        <CardContent>
-                                            <Typography variant="h6" color="primary">
-                                                Cost Efficiency Metrics
-                                            </Typography>
-                                            <Box sx={{ mt: 2 }}>
-                                                <Typography variant="body2" color="text.secondary">
-                                                    Average cost savings vs virgin materials: 35%
-                                                </Typography>
-                                                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                                                    Carbon footprint reduction: 42%
-                                                </Typography>
-                                                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                                                    Supply chain reliability: 87%
-                                                </Typography>
-                                            </Box>
-                                        </CardContent>
-                                    </Card>
-                                </Grid>
-                            </Grid>
+                            {myOrders.length === 0 ? (
+                                <Box sx={{ textAlign: 'center', py: 4 }}>
+                                    <LocalShippingIcon sx={{ fontSize: 60, color: 'text.disabled', mb: 2 }} />
+                                    <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+                                        You haven't placed any orders yet.
+                                    </Typography>
+                                    <Button
+                                        variant="contained"
+                                        startIcon={<ShoppingCartIcon />}
+                                        onClick={() => navigate('/marketplace')}
+                                    >
+                                        Browse Materials
+                                    </Button>
+                                </Box>
+                            ) : (
+                                <List>
+                                    {myOrders.slice(0, 5).map((order, index) => {
+                                        const statusColors = {
+                                            pending: 'warning',
+                                            confirmed: 'info',
+                                            processing: 'info',
+                                            shipped: 'primary',
+                                            delivered: 'success',
+                                            completed: 'success',
+                                            cancelled: 'error',
+                                        };
+                                        return (
+                                            <React.Fragment key={order._id}>
+                                                <ListItem>
+                                                    <Avatar sx={{ mr: 2, bgcolor: 'primary.main' }}>
+                                                        <LocalShippingIcon />
+                                                    </Avatar>
+                                                    <ListItemText
+                                                        primary={order.listing?.title || 'Material Order'}
+                                                        secondary={
+                                                            <Box>
+                                                                <Typography variant="body2" component="span">
+                                                                    {order.quantity} {order.listing?.unit || 'units'} • ₹{order.totalAmount || order.amount}
+                                                                </Typography>
+                                                                <br />
+                                                                <Chip
+                                                                    label={order.status}
+                                                                    color={statusColors[order.status] || 'default'}
+                                                                    size="small"
+                                                                    sx={{ mt: 0.5 }}
+                                                                />
+                                                            </Box>
+                                                        }
+                                                    />
+                                                    <ListItemSecondaryAction>
+                                                        <Button
+                                                            size="small"
+                                                            variant="outlined"
+                                                            onClick={() => navigate(`/orders/${order._id}`)}
+                                                        >
+                                                            Track
+                                                        </Button>
+                                                    </ListItemSecondaryAction>
+                                                </ListItem>
+                                                {index < Math.min(myOrders.length, 5) - 1 && <Divider />}
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                </List>
+                            )}
+                            {myOrders.length > 0 && (
+                                <Box sx={{ mt: 2, textAlign: 'center' }}>
+                                    <Button
+                                        variant="outlined"
+                                        onClick={() => navigate('/my-orders')}
+                                    >
+                                        View All Orders
+                                    </Button>
+                                </Box>
+                            )}
                         </Box>
                     )}
                 </CardContent>

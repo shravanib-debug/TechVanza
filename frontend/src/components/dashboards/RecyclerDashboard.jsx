@@ -14,7 +14,9 @@ import {
     ListItemText,
     ListItemSecondaryAction,
     IconButton,
-    Divider
+    Divider,
+    LinearProgress,
+    Avatar,
 } from '@mui/material';
 import {
     ShoppingCart as ShoppingCartIcon,
@@ -22,42 +24,89 @@ import {
     RecyclingOutlined as RecyclingIcon,
     TrendingUp as TrendingUpIcon,
     LocalShipping as LocalShippingIcon,
-    Visibility as VisibilityIcon
+    Visibility as VisibilityIcon,
+    PlayArrow as PlayArrowIcon,
+    Done as DoneIcon,
+    Assignment as AssignmentIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useGetMyListingsQuery, useGetAvailableMaterialsQuery } from '../../redux/api/listingApi';
+import { useGetMyOrdersQuery } from '../../redux/api/transactionApi';
+
+// Earth theme colors
+const colors = {
+    sapGreen: '#4A7C59',
+    sapGreenLight: '#6B9B7A',
+    sapGreenSubtle: '#E8F0EA',
+    forestGreen: '#2D4739',
+    sand: '#F5F0E8',
+    clay: '#E6DDD0',
+    taupe: '#8A7F71',
+    warmWhite: '#FFFFFF',
+};
 
 const RecyclerDashboard = () => {
     const navigate = useNavigate();
     const [tabValue, setTabValue] = useState(0);
     const { data: myListings = [] } = useGetMyListingsQuery();
     const { data: availableWaste = [] } = useGetAvailableMaterialsQuery();
+    const { data: myOrders = [] } = useGetMyOrdersQuery({ role: 'buyer' });
 
     const activeRecycledListings = myListings.filter(listing => 
         listing.status === 'active' && listing.sourceType === 'recycled'
     );
     const totalProcessed = myListings.reduce((total, listing) => total + (listing.quantity || 0), 0);
     const nearbyWaste = availableWaste.slice(0, 5); // Show top 5 nearby waste
+    
+    // Processing queue stats
+    const ordersInQueue = myOrders.filter(o => ['delivered', 'confirmed'].includes(o.status));
+    const ordersProcessing = myOrders.filter(o => o.status === 'processing');
+    const ordersCompleted = myOrders.filter(o => o.status === 'completed');
+    const processingQueuePreview = [...ordersInQueue, ...ordersProcessing].slice(0, 5);
 
     const handleTabChange = (event, newValue) => {
         setTabValue(newValue);
+    };
+    
+    const getStatusColor = (status) => {
+        const statusColors = {
+            pending: '#FFA726',
+            confirmed: '#42A5F5',
+            in_transit: '#AB47BC',
+            delivered: '#66BB6A',
+            processing: colors.sapGreen,
+            completed: '#4CAF50',
+        };
+        return statusColors[status] || colors.taupe;
+    };
+    
+    const getProgress = (status) => {
+        const progressMap = {
+            pending: 10,
+            confirmed: 25,
+            in_transit: 40,
+            delivered: 60,
+            processing: 80,
+            completed: 100,
+        };
+        return progressMap[status] || 0;
     };
 
     return (
         <Box>
             {/* Welcome Banner */}
-            <Card sx={{ mb: 3, bgcolor: 'primary.main', color: 'white' }}>
+            <Card sx={{ mb: 3, bgcolor: colors.forestGreen, color: 'white' }}>
                 <CardContent>
-                    <Typography variant="h5" sx={{ mb: 1 }}>
+                    <Typography variant="h5" sx={{ mb: 1, fontWeight: 600 }}>
                         Recycler Operations Center
                     </Typography>
                     <Typography variant="body1">
                         Source waste materials and convert them into valuable recycled products for manufacturers.
                     </Typography>
-                    <Box sx={{ mt: 2, display: 'flex', gap: 2 }}>
+                    <Box sx={{ mt: 2, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                         <Button
                             variant="contained"
-                            sx={{ bgcolor: 'white', color: 'primary.main' }}
+                            sx={{ bgcolor: colors.warmWhite, color: colors.forestGreen, '&:hover': { bgcolor: colors.sand } }}
                             startIcon={<ShoppingCartIcon />}
                             onClick={() => navigate('/marketplace')}
                         >
@@ -65,11 +114,19 @@ const RecyclerDashboard = () => {
                         </Button>
                         <Button
                             variant="outlined"
-                            sx={{ borderColor: 'white', color: 'white' }}
+                            sx={{ borderColor: 'white', color: 'white', '&:hover': { borderColor: colors.sand, bgcolor: 'rgba(255,255,255,0.1)' } }}
                             startIcon={<AddIcon />}
                             onClick={() => navigate('/create-listing')}
                         >
                             List Recycled Product
+                        </Button>
+                        <Button
+                            variant="outlined"
+                            sx={{ borderColor: 'white', color: 'white', '&:hover': { borderColor: colors.sand, bgcolor: 'rgba(255,255,255,0.1)' } }}
+                            startIcon={<AssignmentIcon />}
+                            onClick={() => navigate('/available-requirements')}
+                        >
+                            View Requirements
                         </Button>
                     </Box>
                 </CardContent>
@@ -78,52 +135,53 @@ const RecyclerDashboard = () => {
             {/* Statistics Cards */}
             <Grid container spacing={3} sx={{ mb: 3 }}>
                 <Grid item xs={12} sm={6} md={3}>
-                    <Card>
+                    <Card sx={{ bgcolor: colors.warmWhite, border: `1px solid ${colors.clay}` }}>
                         <CardContent sx={{ textAlign: 'center' }}>
-                            <RecyclingIcon sx={{ fontSize: 40, color: 'success.main', mb: 1 }} />
-                            <Typography variant="h4" color="success.main">
+                            <RecyclingIcon sx={{ fontSize: 40, color: colors.sapGreen, mb: 1 }} />
+                            <Typography variant="h4" sx={{ color: colors.forestGreen, fontWeight: 700 }}>
                                 {activeRecycledListings.length}
                             </Typography>
-                            <Typography variant="body2" color="text.secondary">
+                            <Typography variant="body2" sx={{ color: colors.taupe }}>
                                 Active Recycled Products
                             </Typography>
                         </CardContent>
                     </Card>
                 </Grid>
                 <Grid item xs={12} sm={6} md={3}>
-                    <Card>
+                    <Card sx={{ bgcolor: colors.warmWhite, border: `1px solid ${colors.clay}` }}>
                         <CardContent sx={{ textAlign: 'center' }}>
-                            <TrendingUpIcon sx={{ fontSize: 40, color: 'primary.main', mb: 1 }} />
-                            <Typography variant="h4" color="primary.main">
-                                {totalProcessed.toFixed(1)}
+                            <LocalShippingIcon sx={{ fontSize: 40, color: '#F57C00', mb: 1 }} />
+                            <Typography variant="h4" sx={{ color: colors.forestGreen, fontWeight: 700 }}>
+                                {ordersInQueue.length + ordersProcessing.length}
                             </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                kg Total Processed
+                            <Typography variant="body2" sx={{ color: colors.taupe }}>
+                                In Processing Queue
                             </Typography>
                         </CardContent>
                     </Card>
                 </Grid>
                 <Grid item xs={12} sm={6} md={3}>
-                    <Card>
+                    <Card sx={{ bgcolor: colors.warmWhite, border: `1px solid ${colors.clay}` }}>
                         <CardContent sx={{ textAlign: 'center' }}>
-                            <LocalShippingIcon sx={{ fontSize: 40, color: 'info.main', mb: 1 }} />
-                            <Typography variant="h4" color="info.main">
+                            <TrendingUpIcon sx={{ fontSize: 40, color: '#388E3C', mb: 1 }} />
+                            <Typography variant="h4" sx={{ color: colors.forestGreen, fontWeight: 700 }}>
+                                {ordersCompleted.length}
+                            </Typography>
+                            <Typography variant="body2" sx={{ color: colors.taupe }}>
+                                Orders Completed
+                            </Typography>
+                        </CardContent>
+                    </Card>
+                </Grid>
+                <Grid item xs={12} sm={6} md={3}>
+                    <Card sx={{ bgcolor: colors.warmWhite, border: `1px solid ${colors.clay}` }}>
+                        <CardContent sx={{ textAlign: 'center' }}>
+                            <ShoppingCartIcon sx={{ fontSize: 40, color: '#1976D2', mb: 1 }} />
+                            <Typography variant="h4" sx={{ color: colors.forestGreen, fontWeight: 700 }}>
                                 {availableWaste.length}
                             </Typography>
-                            <Typography variant="body2" color="text.secondary">
+                            <Typography variant="body2" sx={{ color: colors.taupe }}>
                                 Available Waste Sources
-                            </Typography>
-                        </CardContent>
-                    </Card>
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
-                    <Card>
-                        <CardContent sx={{ textAlign: 'center' }}>
-                            <Typography variant="h4" color="warning.main">
-                                85%
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                Processing Efficiency
                             </Typography>
                         </CardContent>
                     </Card>
@@ -257,15 +315,122 @@ const RecyclerDashboard = () => {
                     {/* Processing Queue Tab */}
                     {tabValue === 2 && (
                         <Box>
-                            <Typography variant="h6" sx={{ mb: 2 }}>
-                                Materials in Processing
-                            </Typography>
-                            <Box sx={{ textAlign: 'center', py: 4 }}>
-                                <RecyclingIcon sx={{ fontSize: 60, color: 'text.disabled', mb: 2 }} />
-                                <Typography variant="body1" color="text.secondary">
-                                    No materials currently in processing queue.
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                                <Typography variant="h6">
+                                    Materials in Processing
                                 </Typography>
+                                <Box sx={{ display: 'flex', gap: 1 }}>
+                                    <Chip 
+                                        label={`${ordersInQueue.length} in Queue`} 
+                                        size="small" 
+                                        sx={{ bgcolor: '#FFF3E0', color: '#F57C00' }} 
+                                    />
+                                    <Chip 
+                                        label={`${ordersProcessing.length} Processing`} 
+                                        size="small" 
+                                        sx={{ bgcolor: colors.sapGreenSubtle, color: colors.sapGreen }} 
+                                    />
+                                    <Chip 
+                                        label={`${ordersCompleted.length} Done`} 
+                                        size="small" 
+                                        sx={{ bgcolor: '#E8F5E9', color: '#388E3C' }} 
+                                    />
+                                </Box>
                             </Box>
+                            
+                            {processingQueuePreview.length === 0 ? (
+                                <Box sx={{ textAlign: 'center', py: 4 }}>
+                                    <RecyclingIcon sx={{ fontSize: 60, color: 'text.disabled', mb: 2 }} />
+                                    <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+                                        No materials currently in processing queue.
+                                    </Typography>
+                                    <Button
+                                        variant="contained"
+                                        startIcon={<ShoppingCartIcon />}
+                                        onClick={() => navigate('/marketplace')}
+                                    >
+                                        Browse Materials to Source
+                                    </Button>
+                                </Box>
+                            ) : (
+                                <Box>
+                                    {processingQueuePreview.map((order, index) => (
+                                        <Box
+                                            key={order._id}
+                                            sx={{
+                                                p: 2,
+                                                mb: 2,
+                                                borderRadius: 2,
+                                                border: `1px solid ${colors.clay}`,
+                                                bgcolor: colors.warmWhite,
+                                            }}
+                                        >
+                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                                    <Avatar 
+                                                        sx={{ 
+                                                            bgcolor: colors.sapGreenSubtle, 
+                                                            color: colors.sapGreen,
+                                                            width: 40,
+                                                            height: 40,
+                                                        }}
+                                                    >
+                                                        <RecyclingIcon />
+                                                    </Avatar>
+                                                    <Box>
+                                                        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                                                            {order.listing?.title || 'Material'}
+                                                        </Typography>
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            {order.quantity} {order.listing?.unit || 'kg'} • Order #{order._id?.slice(-6)}
+                                                        </Typography>
+                                                    </Box>
+                                                </Box>
+                                                <Chip
+                                                    label={order.status === 'processing' ? 'Processing' : 'In Queue'}
+                                                    size="small"
+                                                    sx={{
+                                                        bgcolor: `${getStatusColor(order.status)}20`,
+                                                        color: getStatusColor(order.status),
+                                                        fontWeight: 600,
+                                                    }}
+                                                />
+                                            </Box>
+                                            <Box sx={{ mt: 1 }}>
+                                                <LinearProgress
+                                                    variant="determinate"
+                                                    value={getProgress(order.status)}
+                                                    sx={{
+                                                        height: 6,
+                                                        borderRadius: 3,
+                                                        bgcolor: colors.clay,
+                                                        '& .MuiLinearProgress-bar': {
+                                                            bgcolor: getStatusColor(order.status),
+                                                            borderRadius: 3,
+                                                        },
+                                                    }}
+                                                />
+                                                <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                                                    {getProgress(order.status)}% complete
+                                                </Typography>
+                                            </Box>
+                                        </Box>
+                                    ))}
+                                    
+                                    <Box sx={{ mt: 2, textAlign: 'center' }}>
+                                        <Button
+                                            variant="contained"
+                                            onClick={() => navigate('/processing-queue')}
+                                            sx={{ 
+                                                bgcolor: colors.sapGreen,
+                                                '&:hover': { bgcolor: colors.sapGreenLight }
+                                            }}
+                                        >
+                                            View Full Processing Queue
+                                        </Button>
+                                    </Box>
+                                </Box>
+                            )}
                         </Box>
                     )}
                 </CardContent>

@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const xss = require('xss-clean');
 const compression = require('compression');
 const morgan = require('morgan');
+const path = require('path');
 const routes = require('./routes/index');
 const { errorConverter, errorHandler } = require('./middlewares/error.middleware');
 const { authLimiter } = require('./middlewares/rateLimit.middleware');
@@ -16,7 +17,9 @@ app.use(cors());
 app.options('*', cors());
 
 // Set security HTTP headers
-app.use(helmet());
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+}));
 
 // Parse JSON request body
 app.use(express.json());
@@ -34,6 +37,9 @@ app.use(compression());
 if (process.env.NODE_ENV === 'development') {
     app.use(morgan('dev'));
 }
+
+// Serve uploaded files statically (for local development without S3)
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Limit repeated failed requests to auth endpoints
 if (process.env.NODE_ENV === 'production') {

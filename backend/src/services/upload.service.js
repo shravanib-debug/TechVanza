@@ -2,17 +2,40 @@ const { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } = re
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const crypto = require('crypto');
 const path = require('path');
+const fs = require('fs').promises;
 
-// Initialize S3 client
-const s3Client = new S3Client({
-    region: process.env.AWS_REGION || 'ap-south-1',
-    credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-    },
-});
+// Check if AWS credentials are configured
+const USE_LOCAL_STORAGE = !process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY;
+
+// Initialize S3 client only if credentials exist
+let s3Client = null;
+if (!USE_LOCAL_STORAGE) {
+    s3Client = new S3Client({
+        region: process.env.AWS_REGION || 'ap-south-1',
+        credentials: {
+            accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+            secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+        },
+    });
+}
 
 const BUCKET_NAME = process.env.AWS_S3_BUCKET || 'circular-economy-uploads';
+
+// Local upload directory
+const LOCAL_UPLOAD_DIR = path.join(__dirname, '../../uploads');
+
+/**
+ * Ensure local upload directory exists
+ */
+const ensureUploadDir = async (folder) => {
+    const dir = path.join(LOCAL_UPLOAD_DIR, folder);
+    try {
+        await fs.mkdir(dir, { recursive: true });
+    } catch (error) {
+        // Directory might already exist
+    }
+    return dir;
+};
 
 /**
  * Generate unique filename
@@ -26,6 +49,34 @@ const generateFileName = (originalName) => {
 };
 
 /**
+ * Upload file to local storage (fallback for development)
+ * @param {Buffer} fileBuffer
+ * @param {string} originalName
+ * @param {string} mimeType
+ * @param {string} folder
+ * @returns {Promise<Object>}
+ */
+const uploadFileLocal = async (fileBuffer, originalName, mimeType, folder = 'uploads') => {
+    const fileName = generateFileName(originalName);
+    const dir = await ensureUploadDir(folder);
+    const filePath = path.join(dir, fileName);
+    
+    await fs.writeFile(filePath, fileBuffer);
+    
+    // Return URL that will be served by Express static middleware
+    const url = `http://localhost:${process.env.PORT || 5001}/uploads/${folder}/${fileName}`;
+    
+    return {
+        url,
+        key: `${folder}/${fileName}`,
+        fileName,
+        originalName,
+        mimeType,
+        size: fileBuffer.length,
+    };
+};
+
+/**
  * Upload file to S3
  * @param {Buffer} fileBuffer
  * @param {string} originalName
@@ -34,6 +85,12 @@ const generateFileName = (originalName) => {
  * @returns {Promise<Object>}
  */
 const uploadFile = async (fileBuffer, originalName, mimeType, folder = 'uploads') => {
+    // Use local storage if AWS credentials not configured
+    if (USE_LOCAL_STORAGE) {
+        console.log('Using local file storage (AWS credentials not configured)');
+        return uploadFileLocal(fileBuffer, originalName, mimeType, folder);
+    }
+
     const fileName = generateFileName(originalName);
     const key = `${folder}/${fileName}`;
 
@@ -78,11 +135,30 @@ const uploadMultipleFiles = async (files, folder = 'uploads') => {
 };
 
 /**
- * Delete file from S3
- * @param {string} key - S3 object key
+ * Delete file from local storage
+ * @param {string} key - file key (folder/filename)
+ * @returns {Promise<void>}
+ */
+const deleteFileLocal = async (key) => {
+    const filePath = path.join(LOCAL_UPLOAD_DIR, key);
+    try {
+        await fs.unlink(filePath);
+    } catch (error) {
+        console.error('Local file delete error:', error);
+        // Don't throw - file might not exist
+    }
+};
+
+/**
+ * Delete file from S3 or local storage
+ * @param {string} key - S3 object key or local file key
  * @returns {Promise<void>}
  */
 const deleteFile = async (key) => {
+    if (USE_LOCAL_STORAGE) {
+        return deleteFileLocal(key);
+    }
+
     const command = new DeleteObjectCommand({
         Bucket: BUCKET_NAME,
         Key: key,
@@ -102,6 +178,16 @@ const deleteFile = async (key) => {
  * @returns {Promise<void>}
  */
 const deleteFileByUrl = async (url) => {
+    // Handle local URLs
+    if (url.includes('/uploads/')) {
+        const key = url.split('/uploads/')[1];
+        if (key) {
+            await deleteFile(key);
+        }
+        return;
+    }
+    
+    // Handle S3 URLs
     const key = url.split('.amazonaws.com/')[1];
     if (key) {
         await deleteFile(key);

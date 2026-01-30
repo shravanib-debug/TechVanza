@@ -25,7 +25,9 @@ import {
     RecyclingOutlined as RecyclingIcon,
     Business as BusinessIcon,
     TrendingUp as TrendingUpIcon,
-    LocalShipping as LocalShippingIcon
+    LocalShipping as LocalShippingIcon,
+    Notifications as NotificationsIcon,
+    Receipt as ReceiptIcon,
 } from '@mui/icons-material';
 
 const DRAWER_WIDTH = 260;
@@ -50,6 +52,18 @@ const getNavigationItems = (userRole) => {
             icon: <DashboardIcon />,
             path: '/dashboard',
             roles: ['generator', 'recycler', 'manufacturer', 'admin']
+        },
+        {
+            text: 'My Orders',
+            icon: <ReceiptIcon />,
+            path: '/my-orders',
+            roles: ['generator', 'recycler', 'manufacturer', 'admin']
+        },
+        {
+            text: 'Notifications',
+            icon: <NotificationsIcon />,
+            path: '/notifications',
+            roles: ['generator', 'recycler', 'manufacturer', 'admin']
         }
     ];
 
@@ -65,6 +79,19 @@ const getNavigationItems = (userRole) => {
                 text: 'My Waste Listings',
                 icon: <RecyclingIcon />,
                 path: '/my-listings',
+                roles: ['generator']
+            },
+            {
+                text: 'Waste Journey',
+                icon: <LocalShippingIcon />,
+                path: '/waste-journey',
+                roles: ['generator'],
+                badge: 'NEW'
+            },
+            {
+                text: 'Browse Requirements',
+                icon: <AssignmentIcon />,
+                path: '/available-requirements',
                 roles: ['generator']
             },
             {
@@ -96,13 +123,19 @@ const getNavigationItems = (userRole) => {
             {
                 text: 'Processing Queue',
                 icon: <LocalShippingIcon />,
-                path: '/processing',
+                path: '/processing-queue',
                 roles: ['recycler']
             },
             {
-                text: 'Requirements',
+                text: 'Browse Requirements',
                 icon: <AssignmentIcon />,
-                path: '/requirements',
+                path: '/available-requirements',
+                roles: ['recycler']
+            },
+            {
+                text: 'Market Analytics',
+                icon: <TrendingUpIcon />,
+                path: '/analytics',
                 roles: ['recycler']
             }
         ],
@@ -126,9 +159,15 @@ const getNavigationItems = (userRole) => {
                 roles: ['manufacturer']
             },
             {
+                text: 'My Orders',
+                icon: <ReceiptIcon />,
+                path: '/my-orders',
+                roles: ['manufacturer']
+            },
+            {
                 text: 'Sourcing Analytics',
                 icon: <TrendingUpIcon />,
-                path: '/analytics',
+                path: '/sourcing-analytics',
                 roles: ['manufacturer']
             }
         ]

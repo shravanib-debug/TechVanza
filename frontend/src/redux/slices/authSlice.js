@@ -56,4 +56,7 @@ export const {
     clearError,
 } = authSlice.actions;
 
+// Alias for setCredentials for backward compatibility
+export const setCredentials = loginSuccess;
+
 export default authSlice.reducer;
