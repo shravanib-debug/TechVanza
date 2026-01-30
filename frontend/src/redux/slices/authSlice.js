@@ -21,10 +21,10 @@ const authSlice = createSlice({
             state.isLoading = false;
             state.isAuthenticated = true;
             state.user = action.payload.user;
-            state.token = action.payload.token;
-            state.refreshToken = action.payload.refreshToken;
-            localStorage.setItem('token', action.payload.token);
-            localStorage.setItem('refreshToken', action.payload.refreshToken);
+            state.token = action.payload.tokens.access.token;
+            state.refreshToken = action.payload.tokens.refresh.token;
+            localStorage.setItem('token', action.payload.tokens.access.token);
+            localStorage.setItem('refreshToken', action.payload.tokens.refresh.token);
         },
         loginFailure: (state, action) => {
             state.isLoading = false;

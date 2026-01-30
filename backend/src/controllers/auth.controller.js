@@ -4,8 +4,8 @@ const { authService, tokenService } = require('../services');
 
 const register = catchAsync(async (req, res) => {
     const user = await authService.createUser(req.body);
-    const coins = await tokenService.generateAuthTokens(user);
-    res.status(httpStatus.CREATED).send({ user, coins });
+    const tokens = await tokenService.generateAuthTokens(user);
+    res.status(httpStatus.CREATED).send({ user, tokens });
 });
 
 const login = catchAsync(async (req, res) => {

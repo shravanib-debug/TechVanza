@@ -3,14 +3,14 @@ const mongoose = require('mongoose');
 const server = require('./server');
 const logger = require('./config/logger');
 const { connectDB } = require('./config/database');
-const { connectRedis } = require('./config/redis');
 
 let httpServer;
 
 // Handle uncaught exceptions
 process.on('uncaughtException', (err) => {
     logger.error('UNCAUGHT EXCEPTION! 💥 Shutting down...');
-    logger.error(err.name, err.message);
+    console.error(err); // Print full error to console
+    logger.error(err.name, err.message, err.stack);
     process.exit(1);
 });
 
@@ -20,8 +20,8 @@ const startServer = async () => {
         // 1. Connect to MongoDB
         await connectDB();
 
-        // 2. Connect to Redis
-        await connectRedis();
+        // 2. Connect to Redis - REMOVED
+        // await connectRedis();
 
         // 3. Start Server
         const PORT = process.env.PORT || 5000;

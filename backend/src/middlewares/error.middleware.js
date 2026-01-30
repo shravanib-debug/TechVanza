@@ -12,6 +12,12 @@ const errorConverter = (err, req, res, next) => {
         error = new Error(message);
         error.statusCode = statusCode;
         error.stack = err.stack;
+    } else if (error instanceof mongoose.Error) {
+        const statusCode = httpStatus.BAD_REQUEST;
+        const message = error.message || httpStatus[statusCode];
+        error = new Error(message);
+        error.statusCode = statusCode;
+        error.stack = err.stack;
     }
     next(error);
 };
@@ -21,6 +27,10 @@ const errorHandler = (err, req, res, next) => {
     if (process.env.NODE_ENV === 'production' && !err.isOperational) {
         statusCode = httpStatus.INTERNAL_SERVER_ERROR;
         message = httpStatus[httpStatus.INTERNAL_SERVER_ERROR];
+    }
+
+    if (!statusCode) {
+        statusCode = httpStatus.INTERNAL_SERVER_ERROR;
     }
 
     res.locals.errorMessage = err.message;

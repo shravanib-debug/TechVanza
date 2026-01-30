@@ -3,6 +3,7 @@ const catchAsync = require('../utils/catchAsync');
 const { listingService } = require('../services');
 
 const createListing = catchAsync(async (req, res) => {
+    req.body.seller = req.user.id;
     const listing = await listingService.createListing(req.body);
     res.status(httpStatus.CREATED).send(listing);
 });
