@@ -1,0 +1,46 @@
+{
+  "name": "circular-economy-marketplace",
+  "version": "1.0.0",
+  "description": "A full-stack platform connecting waste generators, recyclers, and manufacturers in India's circular economy",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "start": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:frontend": "cd frontend && npm start",
+    "start:backend": "cd backend && npm run dev",
+    "start:ml": "cd ml-service && uvicorn app.main:app --reload --port 8000",
+    "install:all": "npm install && cd frontend && npm install && cd ../backend && npm install && cd ../ml-service && pip install -r requirements.txt",
+    "build": "cd frontend && npm run build",
+    "test": "npm run test:frontend && npm run test:backend",
+    "test:frontend": "cd frontend && npm test",
+    "test:backend": "cd backend && npm test",
+    "test:ml": "cd ml-service && pytest",
+    "lint": "npm run lint:frontend && npm run lint:backend",
+    "lint:frontend": "cd frontend && npm run lint",
+    "lint:backend": "cd backend && npm run lint",
+    "seed": "node scripts/seed-db.js",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourorg/circular-economy-marketplace.git"
+  },
+  "keywords": [
+    "circular-economy",
+    "marketplace",
+    "waste-management",
+    "recycling",
+    "sustainability",
+    "ml-recommendations"
+  ],
+  "author": "Circular Economy Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
