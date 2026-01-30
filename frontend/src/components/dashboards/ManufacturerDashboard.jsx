@@ -37,7 +37,7 @@ const ManufacturerDashboard = () => {
     const { data: myRequirements = [] } = useGetMyRequirementsQuery();
 
     const activeRequirements = myRequirements.filter(req => req.status === 'open');
-    const totalMaterialsSourced = availableRecycledMaterials.reduce((total, material) => 
+    const totalMaterialsSourced = availableRecycledMaterials.reduce((total, material) =>
         total + (material.quantity || 0), 0
     );
 
@@ -250,8 +250,8 @@ const ManufacturerDashboard = () => {
                                                             />
                                                             <Chip
                                                                 label={requirement.urgency}
-                                                                color={requirement.urgency === 'high' ? 'error' : 
-                                                                       requirement.urgency === 'medium' ? 'warning' : 'default'}
+                                                                color={requirement.urgency === 'high' ? 'error' :
+                                                                    requirement.urgency === 'medium' ? 'warning' : 'default'}
                                                                 size="small"
                                                                 sx={{ mt: 0.5 }}
                                                             />

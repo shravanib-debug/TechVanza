@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 import { useNavigate } from 'react-router-dom';
@@ -10,11 +10,17 @@ import {
     Alert,
     Grid,
     Divider,
+    CircularProgress,
+    Chip,
+    Tooltip,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { Input, Button, Select } from '../components/common';
 import { useCreateListingMutation } from '../redux/api/listingApi';
+import { useDetectWasteMutation } from '../redux/api/wasteDetectionApi';
 
 // Earth theme colors
 const colors = {
@@ -67,6 +73,13 @@ const qualities = [
 const CreateListing = () => {
     const navigate = useNavigate();
     const [createListing, { isLoading, error }] = useCreateListingMutation();
+    const [detectWaste, { isLoading: isDetecting }] = useDetectWasteMutation();
+
+    const fileInputRef = useRef(null);
+    const [selectedImage, setSelectedImage] = useState(null);
+    const [imagePreview, setImagePreview] = useState(null);
+    const [aiResult, setAiResult] = useState(null);
+    const [aiError, setAiError] = useState(null);
 
     const formik = useFormik({
         initialValues: {
@@ -97,6 +110,41 @@ const CreateListing = () => {
             }
         },
     });
+
+    const handleImageChange = (event) => {
+        const file = event.target.files[0];
+        if (file) {
+            setSelectedImage(file);
+            setImagePreview(URL.createObjectURL(file));
+            setAiResult(null);
+            setAiError(null);
+        }
+    };
+
+    const handleAiDetect = async () => {
+        if (!selectedImage) {
+            setAiError('Please upload an image first.');
+            return;
+        }
+        setAiError(null);
+        try {
+            const result = await detectWaste(selectedImage).unwrap();
+            setAiResult(result);
+            // Autofill form fields
+            if (result.ai_prediction?.label) {
+                const detectedCategory = result.ai_prediction.label.toLowerCase();
+                const categoryMatch = categories.find(c => c.value === detectedCategory || c.label.toLowerCase().includes(detectedCategory));
+                if (categoryMatch) {
+                    formik.setFieldValue('category', categoryMatch.value);
+                }
+            }
+            if (result.autofill?.handling) {
+                formik.setFieldValue('description', `AI Detected: ${result.autofill.category}. ${result.autofill.handling}. ${result.autofill.environmentalNote || ''}`);
+            }
+        } catch (err) {
+            setAiError(err?.data?.message || 'Failed to analyze image.');
+        }
+    };
 
     // Custom input style
     const inputSx = {
@@ -163,10 +211,10 @@ const CreateListing = () => {
                             <AddCircleOutlineIcon sx={{ color: colors.sapGreen, fontSize: 28 }} />
                         </Box>
                         <Box>
-                            <Typography 
-                                variant="h5" 
-                                sx={{ 
-                                    color: colors.forestGreen, 
+                            <Typography
+                                variant="h5"
+                                sx={{
+                                    color: colors.forestGreen,
                                     fontWeight: 700,
                                 }}
                             >
@@ -181,10 +229,10 @@ const CreateListing = () => {
                     <Divider sx={{ my: 3, borderColor: colors.clay }} />
 
                     {error && (
-                        <Alert 
-                            severity="error" 
-                            sx={{ 
-                                mb: 3, 
+                        <Alert
+                            severity="error"
+                            sx={{
+                                mb: 3,
                                 borderRadius: 2.5,
                                 backgroundColor: '#FAECEC',
                                 color: '#8B4444',
@@ -196,13 +244,124 @@ const CreateListing = () => {
 
                     <form onSubmit={formik.handleSubmit}>
                         <Grid container spacing={3}>
+                            {/* AI Image Detection Section */}
+                            <Grid item xs={12}>
+                                <Typography
+                                    variant="subtitle2"
+                                    sx={{
+                                        color: colors.forestGreen,
+                                        fontWeight: 600,
+                                        mb: 2,
+                                        textTransform: 'uppercase',
+                                        letterSpacing: '0.05em',
+                                        fontSize: '0.75rem',
+                                    }}
+                                >
+                                    <AutoAwesomeIcon sx={{ fontSize: 16, mr: 0.5, verticalAlign: 'text-bottom' }} />
+                                    AI-Powered Detection (Optional)
+                                </Typography>
+                                <Box
+                                    sx={{
+                                        p: 3,
+                                        border: `2px dashed ${colors.clayDark}`,
+                                        borderRadius: 3,
+                                        backgroundColor: colors.sandLight,
+                                        textAlign: 'center',
+                                    }}
+                                >
+                                    <input
+                                        type="file"
+                                        accept="image/jpeg,image/png"
+                                        ref={fileInputRef}
+                                        onChange={handleImageChange}
+                                        style={{ display: 'none' }}
+                                    />
+                                    {imagePreview ? (
+                                        <Box>
+                                            <img
+                                                src={imagePreview}
+                                                alt="Preview"
+                                                style={{ maxWidth: '100%', maxHeight: 200, borderRadius: 8, marginBottom: 16 }}
+                                            />
+                                            <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap' }}>
+                                                <Button
+                                                    variant="outlined"
+                                                    onClick={() => fileInputRef.current?.click()}
+                                                    sx={{ borderColor: colors.clayDark, color: colors.taupe }}
+                                                >
+                                                    Change Image
+                                                </Button>
+                                                <Button
+                                                    variant="contained"
+                                                    onClick={handleAiDetect}
+                                                    disabled={isDetecting}
+                                                    startIcon={isDetecting ? <CircularProgress size={18} color="inherit" /> : <AutoAwesomeIcon />}
+                                                    sx={{ backgroundColor: colors.sapGreen, '&:hover': { backgroundColor: colors.sapGreenLight } }}
+                                                >
+                                                    {isDetecting ? 'Analyzing...' : 'Detect Waste Type'}
+                                                </Button>
+                                            </Box>
+                                        </Box>
+                                    ) : (
+                                        <Box>
+                                            <CloudUploadIcon sx={{ fontSize: 48, color: colors.clayDark, mb: 1 }} />
+                                            <Typography sx={{ color: colors.taupe, mb: 2 }}>
+                                                Upload an image of the waste material for AI-powered auto-detection
+                                            </Typography>
+                                            <Button
+                                                variant="outlined"
+                                                onClick={() => fileInputRef.current?.click()}
+                                                startIcon={<CloudUploadIcon />}
+                                                sx={{ borderColor: colors.sapGreen, color: colors.sapGreen }}
+                                            >
+                                                Upload Image
+                                            </Button>
+                                        </Box>
+                                    )}
+                                    {aiError && (
+                                        <Alert severity="error" sx={{ mt: 2, borderRadius: 2 }}>
+                                            {aiError}
+                                        </Alert>
+                                    )}
+                                    {aiResult && (
+                                        <Box sx={{ mt: 2, p: 2, backgroundColor: colors.sapGreenSubtle, borderRadius: 2 }}>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, flexWrap: 'wrap' }}>
+                                                <Tooltip title="AI-assisted detection">
+                                                    <Chip
+                                                        icon={<AutoAwesomeIcon />}
+                                                        label={`Detected: ${aiResult.ai_prediction?.label}`}
+                                                        color="success"
+                                                        size="small"
+                                                    />
+                                                </Tooltip>
+                                                <Chip
+                                                    label={`Confidence: ${(aiResult.ai_prediction?.confidence * 100).toFixed(0)}%`}
+                                                    color={aiResult.low_confidence ? 'warning' : 'default'}
+                                                    size="small"
+                                                    variant="outlined"
+                                                />
+                                            </Box>
+                                            {aiResult.low_confidence && (
+                                                <Typography variant="caption" sx={{ color: colors.taupe, display: 'block', mt: 1 }}>
+                                                    Low confidence. Please verify and adjust the fields below.
+                                                </Typography>
+                                            )}
+                                        </Box>
+                                    )}
+                                </Box>
+                            </Grid>
+
+                            <Grid item xs={12}>
+                                <Divider sx={{ borderColor: colors.clay }} />
+                            </Grid>
+
                             {/* Material Information Section */}
                             <Grid item xs={12}>
-                                <Typography 
-                                    variant="subtitle2" 
-                                    sx={{ 
-                                        color: colors.forestGreen, 
-                                        fontWeight: 600, 
+                                <Typography
+                                    variant="subtitle2"
+                                    sx={{
+                                        color: colors.forestGreen,
+                                        fontWeight: 600,
                                         mb: 2,
                                         textTransform: 'uppercase',
                                         letterSpacing: '0.05em',
@@ -212,7 +371,7 @@ const CreateListing = () => {
                                     Material Information
                                 </Typography>
                             </Grid>
-                            
+
                             <Grid item xs={12}>
                                 <Input
                                     name="title"
@@ -267,11 +426,11 @@ const CreateListing = () => {
                             {/* Quantity & Pricing Section */}
                             <Grid item xs={12}>
                                 <Divider sx={{ my: 1, borderColor: colors.clay }} />
-                                <Typography 
-                                    variant="subtitle2" 
-                                    sx={{ 
-                                        color: colors.forestGreen, 
-                                        fontWeight: 600, 
+                                <Typography
+                                    variant="subtitle2"
+                                    sx={{
+                                        color: colors.forestGreen,
+                                        fontWeight: 600,
                                         mt: 2,
                                         mb: 2,
                                         textTransform: 'uppercase',
@@ -323,11 +482,11 @@ const CreateListing = () => {
                             {/* Location Section */}
                             <Grid item xs={12}>
                                 <Divider sx={{ my: 1, borderColor: colors.clay }} />
-                                <Typography 
-                                    variant="subtitle2" 
-                                    sx={{ 
-                                        color: colors.forestGreen, 
-                                        fontWeight: 600, 
+                                <Typography
+                                    variant="subtitle2"
+                                    sx={{
+                                        color: colors.forestGreen,
+                                        fontWeight: 600,
                                         mt: 2,
                                         mb: 2,
                                         textTransform: 'uppercase',
@@ -356,8 +515,8 @@ const CreateListing = () => {
                             <Grid item xs={12}>
                                 <Divider sx={{ my: 2, borderColor: colors.clay }} />
                                 <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end', mt: 2 }}>
-                                    <Button 
-                                        variant="outlined" 
+                                    <Button
+                                        variant="outlined"
                                         onClick={() => navigate('/listings')}
                                         sx={{
                                             borderColor: colors.clayDark,
@@ -374,9 +533,9 @@ const CreateListing = () => {
                                     >
                                         Cancel
                                     </Button>
-                                    <Button 
-                                        type="submit" 
-                                        variant="contained" 
+                                    <Button
+                                        type="submit"
+                                        variant="contained"
                                         loading={isLoading}
                                         sx={{
                                             backgroundColor: colors.sapGreen,

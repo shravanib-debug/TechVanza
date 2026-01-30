@@ -1,10 +1,12 @@
 import { createSlice } from '@reduxjs/toolkit';
 
+const token = localStorage.getItem('token');
+
 const initialState = {
-    user: null,
-    token: localStorage.getItem('token') || null,
+    user: JSON.parse(localStorage.getItem('user')) || null,
+    token: token || null,
     refreshToken: localStorage.getItem('refreshToken') || null,
-    isAuthenticated: false,
+    isAuthenticated: !!token,
     isLoading: false,
     error: null,
 };
@@ -25,6 +27,7 @@ const authSlice = createSlice({
             state.refreshToken = action.payload.tokens.refresh.token;
             localStorage.setItem('token', action.payload.tokens.access.token);
             localStorage.setItem('refreshToken', action.payload.tokens.refresh.token);
+            localStorage.setItem('user', JSON.stringify(action.payload.user));
         },
         loginFailure: (state, action) => {
             state.isLoading = false;
@@ -37,6 +40,7 @@ const authSlice = createSlice({
             state.isAuthenticated = false;
             localStorage.removeItem('token');
             localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
         },
         updateUser: (state, action) => {
             state.user = { ...state.user, ...action.payload };

@@ -2,16 +2,53 @@ import { apiSlice } from './apiSlice';
 
 export const transactionApi = apiSlice.injectEndpoints({
     endpoints: (builder) => ({
+        // Payment flow
+        initiatePayment: builder.mutation({
+            query: (data) => ({
+                url: '/transactions/initiate',
+                method: 'POST',
+                body: data,
+            }),
+            invalidatesTags: ['Transaction'],
+        }),
+        verifyPayment: builder.mutation({
+            query: (data) => ({
+                url: '/transactions/verify',
+                method: 'POST',
+                body: data,
+            }),
+            invalidatesTags: ['Transaction', 'Listing'],
+        }),
+
+        // Order management
+        getMyOrders: builder.query({
+            query: () => '/transactions/my-orders',
+            providesTags: ['Transaction'],
+        }),
+        getMySales: builder.query({
+            query: () => '/transactions/my-sales',
+            providesTags: ['Transaction'],
+        }),
+        getTransaction: builder.query({
+            query: (id) => `/transactions/${id}`,
+            providesTags: (result, error, id) => [{ type: 'Transaction', id }],
+        }),
+        updateOrderStatus: builder.mutation({
+            query: ({ id, status }) => ({
+                url: `/transactions/${id}/status`,
+                method: 'PATCH',
+                body: { status },
+            }),
+            invalidatesTags: ['Transaction'],
+        }),
+
+        // Legacy
         getTransactions: builder.query({
             query: (params) => ({
                 url: '/transactions',
                 params,
             }),
             providesTags: ['Transaction'],
-        }),
-        getTransaction: builder.query({
-            query: (id) => `/transactions/${id}`,
-            providesTags: (result, error, id) => [{ type: 'Transaction', id }],
         }),
         requestQuote: builder.mutation({
             query: (data) => ({
@@ -48,8 +85,13 @@ export const transactionApi = apiSlice.injectEndpoints({
 });
 
 export const {
-    useGetTransactionsQuery,
+    useInitiatePaymentMutation,
+    useVerifyPaymentMutation,
+    useGetMyOrdersQuery,
+    useGetMySalesQuery,
     useGetTransactionQuery,
+    useUpdateOrderStatusMutation,
+    useGetTransactionsQuery,
     useRequestQuoteMutation,
     useAcceptQuoteMutation,
     usePlaceOrderMutation,

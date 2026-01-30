@@ -23,12 +23,13 @@ import {
     ArrowBack,
     VerifiedUser,
     ShoppingBag,
-    LocalShipping
+    LocalShipping,
+    Payment
 } from '@mui/icons-material';
 import { useGetListingQuery } from '../redux/api/listingApi';
-import { usePlaceOrderMutation } from '../redux/api/transactionApi';
 import { Loader } from '../components/common';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
+import PurchaseModal from '../components/modals/PurchaseModal';
 
 // Earth theme colors
 const colors = {
@@ -50,21 +51,15 @@ const ListingDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { data: listing, isLoading, error } = useGetListingQuery(id);
-    const [createTransaction, { isLoading: isBuying }] = usePlaceOrderMutation();
     const currentUser = useSelector((state) => state.auth.user);
+    const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
 
-    const handleBuy = async () => {
-        try {
-            await createTransaction({
-                listingId: id,
-                sellerId: listing.seller._id,
-                quantity: listing.quantity,
-                price: listing.price * listing.quantity
-            }).unwrap();
-            navigate('/dashboard');
-        } catch (err) {
-            console.error('Failed to buy:', err);
-        }
+    const handleBuyClick = () => {
+        setPurchaseModalOpen(true);
+    };
+
+    const handlePurchaseModalClose = () => {
+        setPurchaseModalOpen(false);
     };
 
     if (isLoading) return <Loader fullScreen />;
@@ -89,11 +84,11 @@ const ListingDetails = () => {
                 {/* Breadcrumbs */}
                 <Box sx={{ py: 2 }}>
                     <Breadcrumbs aria-label="breadcrumb">
-                        <Link 
-                            underline="hover" 
-                            onClick={() => navigate('/listings')} 
-                            sx={{ 
-                                cursor: 'pointer', 
+                        <Link
+                            underline="hover"
+                            onClick={() => navigate('/listings')}
+                            sx={{
+                                cursor: 'pointer',
                                 color: colors.taupe,
                                 '&:hover': { color: colors.sapGreen },
                             }}
@@ -106,10 +101,10 @@ const ListingDetails = () => {
                     </Breadcrumbs>
                 </Box>
 
-                <Button 
-                    startIcon={<ArrowBack />} 
-                    onClick={() => navigate(-1)} 
-                    sx={{ 
+                <Button
+                    startIcon={<ArrowBack />}
+                    onClick={() => navigate(-1)}
+                    sx={{
                         mb: 3,
                         color: colors.taupe,
                         textTransform: 'none',
@@ -125,24 +120,24 @@ const ListingDetails = () => {
                 <Grid container spacing={4}>
                     {/* Left: Image & Key Details */}
                     <Grid item xs={12} md={6}>
-                        <Paper 
-                            elevation={0} 
-                            sx={{ 
-                                overflow: 'hidden', 
-                                borderRadius: 4, 
-                                backgroundColor: colors.sandLight, 
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                overflow: 'hidden',
+                                borderRadius: 4,
+                                backgroundColor: colors.sandLight,
                                 border: `1px solid ${colors.clay}`,
-                                height: 400, 
-                                display: 'flex', 
-                                alignItems: 'center', 
-                                justifyContent: 'center' 
+                                height: 400,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
                             }}
                         >
                             {listing.images && listing.images.length > 0 ? (
-                                <img 
-                                    src={listing.images[0]} 
-                                    alt={listing.title} 
-                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                                <img
+                                    src={listing.images[0]}
+                                    alt={listing.title}
+                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                 />
                             ) : (
                                 <Category sx={{ fontSize: 100, color: colors.clayDark }} />
@@ -153,34 +148,34 @@ const ListingDetails = () => {
                     {/* Right: Info & Actions */}
                     <Grid item xs={12} md={6}>
                         <Box>
-                            <Chip 
-                                label={listing.status} 
-                                sx={{ 
+                            <Chip
+                                label={listing.status}
+                                sx={{
                                     mb: 2,
                                     backgroundColor: listing.status === 'active' ? colors.sapGreenSubtle : colors.clay,
                                     color: listing.status === 'active' ? colors.sapGreen : colors.taupe,
                                     fontWeight: 600,
                                     textTransform: 'capitalize',
-                                }} 
+                                }}
                             />
-                            <Typography 
-                                variant="h3" 
-                                sx={{ 
-                                    fontWeight: 700, 
+                            <Typography
+                                variant="h3"
+                                sx={{
+                                    fontWeight: 700,
                                     color: colors.forestGreen,
                                     mb: 1,
                                 }}
                             >
                                 {listing.title}
                             </Typography>
-                            <Typography 
-                                variant="h4" 
+                            <Typography
+                                variant="h4"
                                 sx={{ color: colors.sapGreen, fontWeight: 700 }}
                             >
-                                ₹{listing.price} 
-                                <Typography 
-                                    component="span" 
-                                    variant="body1" 
+                                ₹{listing.price}
+                                <Typography
+                                    component="span"
+                                    variant="body1"
                                     sx={{ color: colors.taupe, ml: 0.5 }}
                                 >
                                     / {listing.unit}
@@ -188,11 +183,11 @@ const ListingDetails = () => {
                             </Typography>
 
                             <Stack direction="row" spacing={2} sx={{ my: 3 }}>
-                                <Paper 
+                                <Paper
                                     elevation={0}
-                                    sx={{ 
-                                        p: 2.5, 
-                                        flex: 1, 
+                                    sx={{
+                                        p: 2.5,
+                                        flex: 1,
                                         textAlign: 'center',
                                         borderRadius: 3,
                                         backgroundColor: colors.warmWhite,
@@ -200,24 +195,24 @@ const ListingDetails = () => {
                                     }}
                                 >
                                     <Scale sx={{ color: colors.sapGreen, mb: 1 }} />
-                                    <Typography 
-                                        variant="subtitle2" 
+                                    <Typography
+                                        variant="subtitle2"
                                         sx={{ color: colors.taupe, fontSize: '0.75rem' }}
                                     >
                                         Quantity
                                     </Typography>
-                                    <Typography 
-                                        variant="h6" 
+                                    <Typography
+                                        variant="h6"
                                         sx={{ color: colors.forestGreen, fontWeight: 600 }}
                                     >
                                         {listing.quantity} {listing.unit}
                                     </Typography>
                                 </Paper>
-                                <Paper 
+                                <Paper
                                     elevation={0}
-                                    sx={{ 
-                                        p: 2.5, 
-                                        flex: 1, 
+                                    sx={{
+                                        p: 2.5,
+                                        flex: 1,
                                         textAlign: 'center',
                                         borderRadius: 3,
                                         backgroundColor: colors.warmWhite,
@@ -225,14 +220,14 @@ const ListingDetails = () => {
                                     }}
                                 >
                                     <Category sx={{ color: colors.sapGreen, mb: 1 }} />
-                                    <Typography 
-                                        variant="subtitle2" 
+                                    <Typography
+                                        variant="subtitle2"
                                         sx={{ color: colors.taupe, fontSize: '0.75rem' }}
                                     >
                                         Quality Grade
                                     </Typography>
-                                    <Typography 
-                                        variant="h6" 
+                                    <Typography
+                                        variant="h6"
                                         sx={{ color: colors.forestGreen, fontWeight: 600 }}
                                     >
                                         {listing.quality}
@@ -242,10 +237,10 @@ const ListingDetails = () => {
 
                             <Divider sx={{ my: 3, borderColor: colors.clay }} />
 
-                            <Typography 
-                                variant="subtitle2" 
-                                sx={{ 
-                                    color: colors.forestGreen, 
+                            <Typography
+                                variant="subtitle2"
+                                sx={{
+                                    color: colors.forestGreen,
                                     fontWeight: 600,
                                     textTransform: 'uppercase',
                                     letterSpacing: '0.05em',
@@ -255,28 +250,28 @@ const ListingDetails = () => {
                             >
                                 Description
                             </Typography>
-                            <Typography 
-                                variant="body1" 
+                            <Typography
+                                variant="body1"
                                 sx={{ color: colors.charcoalGreen, lineHeight: 1.7 }}
                             >
                                 {listing.description}
                             </Typography>
 
                             {/* Seller Card */}
-                            <Paper 
+                            <Paper
                                 elevation={0}
-                                sx={{ 
-                                    mt: 4, 
-                                    p: 2.5, 
+                                sx={{
+                                    mt: 4,
+                                    p: 2.5,
                                     borderRadius: 3,
                                     backgroundColor: colors.sapGreenSubtle,
                                     border: `1px solid ${colors.sapGreen}30`,
                                 }}
                             >
                                 <Stack direction="row" alignItems="center" spacing={2}>
-                                    <Avatar 
-                                        sx={{ 
-                                            bgcolor: colors.warmWhite, 
+                                    <Avatar
+                                        sx={{
+                                            bgcolor: colors.warmWhite,
                                             color: colors.sapGreen,
                                             width: 48,
                                             height: 48,
@@ -286,18 +281,18 @@ const ListingDetails = () => {
                                         <Person />
                                     </Avatar>
                                     <Box>
-                                        <Typography 
-                                            variant="subtitle1" 
-                                            sx={{ 
-                                                fontWeight: 700, 
-                                                color: colors.forestGreen 
+                                        <Typography
+                                            variant="subtitle1"
+                                            sx={{
+                                                fontWeight: 700,
+                                                color: colors.forestGreen
                                             }}
                                         >
                                             Seller: {listing.seller?.name || 'Unknown'}
                                         </Typography>
-                                        <Typography 
-                                            variant="body2" 
-                                            sx={{ 
+                                        <Typography
+                                            variant="body2"
+                                            sx={{
                                                 color: colors.sapGreen,
                                                 display: 'flex',
                                                 alignItems: 'center',
@@ -318,9 +313,8 @@ const ListingDetails = () => {
                                         variant="contained"
                                         size="large"
                                         fullWidth
-                                        startIcon={<ShoppingBag />}
-                                        onClick={handleBuy}
-                                        disabled={isBuying}
+                                        startIcon={<Payment />}
+                                        onClick={handleBuyClick}
                                         sx={{
                                             py: 1.5,
                                             borderRadius: 3,
@@ -333,13 +327,13 @@ const ListingDetails = () => {
                                             },
                                         }}
                                     >
-                                        {isBuying ? 'Processing...' : 'Buy Now'}
+                                        Buy Now - ₹{(listing.price * listing.quantity).toLocaleString()}
                                     </Button>
                                 )}
                                 {listing.status !== 'active' && (
-                                    <Button 
-                                        variant="contained" 
-                                        disabled 
+                                    <Button
+                                        variant="contained"
+                                        disabled
                                         fullWidth
                                         sx={{
                                             py: 1.5,
@@ -355,6 +349,13 @@ const ListingDetails = () => {
                         </Box>
                     </Grid>
                 </Grid>
+
+                {/* Purchase Modal */}
+                <PurchaseModal
+                    open={purchaseModalOpen}
+                    onClose={handlePurchaseModalClose}
+                    listing={listing}
+                />
             </Container>
         </Box>
     );

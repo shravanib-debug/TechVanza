@@ -57,18 +57,18 @@ const StatCard = ({ icon, value, label, color, trend }) => (
     >
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
             <Box>
-                <Typography 
-                    variant="h3" 
-                    sx={{ 
-                        fontWeight: 700, 
+                <Typography
+                    variant="h3"
+                    sx={{
+                        fontWeight: 700,
                         color: color || colors.forestGreen,
                         mb: 0.5,
                     }}
                 >
                     {value}
                 </Typography>
-                <Typography 
-                    variant="body2" 
+                <Typography
+                    variant="body2"
                     sx={{ color: colors.taupe, fontWeight: 500 }}
                 >
                     {label}
@@ -149,10 +149,10 @@ const Dashboard = () => {
                                 {user?.name?.charAt(0).toUpperCase() || 'U'}
                             </Avatar>
                             <Box>
-                                <Typography 
-                                    variant="h4" 
-                                    sx={{ 
-                                        fontWeight: 700, 
+                                <Typography
+                                    variant="h4"
+                                    sx={{
+                                        fontWeight: 700,
                                         color: colors.forestGreen,
                                         mb: 0.5,
                                     }}
@@ -169,9 +169,9 @@ const Dashboard = () => {
                                             border: `1px solid ${getRoleColor(user?.role)}40`,
                                         }}
                                     >
-                                        <Typography 
-                                            variant="body2" 
-                                            sx={{ 
+                                        <Typography
+                                            variant="body2"
+                                            sx={{
                                                 color: getRoleColor(user?.role),
                                                 fontWeight: 600,
                                                 textTransform: 'capitalize',
@@ -288,8 +288,8 @@ const Dashboard = () => {
                         {tabValue === 0 && (
                             <Box sx={{ textAlign: 'center', py: 6 }}>
                                 <RecyclingIcon sx={{ fontSize: 64, color: colors.clayDark, mb: 2 }} />
-                                <Typography 
-                                    variant="h6" 
+                                <Typography
+                                    variant="h6"
                                     sx={{ color: colors.forestGreen, fontWeight: 600, mb: 1 }}
                                 >
                                     No recent activity
@@ -302,8 +302,8 @@ const Dashboard = () => {
                         {tabValue === 1 && (
                             <Box sx={{ textAlign: 'center', py: 6 }}>
                                 <InventoryIcon sx={{ fontSize: 64, color: colors.clayDark, mb: 2 }} />
-                                <Typography 
-                                    variant="h6" 
+                                <Typography
+                                    variant="h6"
                                     sx={{ color: colors.forestGreen, fontWeight: 600, mb: 1 }}
                                 >
                                     No listings yet
@@ -331,8 +331,8 @@ const Dashboard = () => {
                         {tabValue === 2 && (
                             <Box sx={{ textAlign: 'center', py: 6 }}>
                                 <AccountBalanceWalletIcon sx={{ fontSize: 64, color: colors.clayDark, mb: 2 }} />
-                                <Typography 
-                                    variant="h6" 
+                                <Typography
+                                    variant="h6"
                                     sx={{ color: colors.forestGreen, fontWeight: 600, mb: 1 }}
                                 >
                                     No transactions found

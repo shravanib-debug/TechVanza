@@ -21,6 +21,7 @@ const Wallet = lazy(() => import('../pages/Wallet'));
 const Messages = lazy(() => import('../pages/Messages'));
 const Settings = lazy(() => import('../pages/Settings'));
 const AdminPanel = lazy(() => import('../pages/AdminPanel'));
+const MyOrders = lazy(() => import('../pages/MyOrders'));
 const NotFound = lazy(() => import('../pages/NotFound'));
 
 // Public Layout (without sidebar)
@@ -54,14 +55,14 @@ const AuthenticatedLayout = ({ children }) => {
         <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
             <Navbar />
             <Box sx={{ display: 'flex', flexGrow: 1 }}>
-                <RoleBasedSidebar 
-                    open={isMobile ? sidebarOpen : true} 
-                    onClose={handleSidebarClose} 
+                <RoleBasedSidebar
+                    open={isMobile ? sidebarOpen : true}
+                    onClose={handleSidebarClose}
                 />
-                <Box 
-                    component="main" 
-                    sx={{ 
-                        flexGrow: 1, 
+                <Box
+                    component="main"
+                    sx={{
+                        flexGrow: 1,
                         p: 3,
                         ml: isMobile ? 0 : '240px',
                         transition: theme.transitions.create(['margin'], {
@@ -189,6 +190,14 @@ const AppRoutes = () => {
                         element={
                             <AuthenticatedLayout>
                                 <Settings />
+                            </AuthenticatedLayout>
+                        }
+                    />
+                    <Route
+                        path="/my-orders"
+                        element={
+                            <AuthenticatedLayout>
+                                <MyOrders />
                             </AuthenticatedLayout>
                         }
                     />
