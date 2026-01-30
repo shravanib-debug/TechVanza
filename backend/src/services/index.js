@@ -1,5 +1,15 @@
 module.exports.authService = require('./auth.service');
 module.exports.tokenService = require('./token.service');
 module.exports.listingService = require('./listing.service');
+module.exports.requirementService = require('./requirement.service');
 module.exports.transactionService = require('./transaction.service');
 module.exports.userService = require('./user.service');
+module.exports.walletService = require('./wallet.service');
+module.exports.paymentService = require('./payment.service');
+module.exports.messageService = require('./message.service');
+module.exports.notificationService = require('./notification.service');
+module.exports.reviewService = require('./review.service');
+module.exports.uploadService = require('./upload.service');
+module.exports.emailService = require('./email.service');
+module.exports.smsService = require('./sms.service');
+module.exports.recommendationService = require('./recommendation.service');

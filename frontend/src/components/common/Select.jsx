@@ -33,7 +33,7 @@ function Select({
                 ))}
             </MuiSelect>
             {(error || helperText) && (
-                <FormHelperText>{error || helperText}</FormHelperText>
+                <FormHelperText>{error ? String(error) : helperText}</FormHelperText>
             )}
         </FormControl>
     );

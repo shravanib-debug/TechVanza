@@ -1,8 +1,6 @@
 const httpStatus = require('http-status');
 const userService = require('./user.service');
-const Token = require('../models/User'); // We don't have a specific Token model yet, usually handled via JWT verification or Redis
 const User = require('../models/User');
-const catchAsync = require('../utils/catchAsync');
 
 /**
  * Create a user
@@ -26,7 +24,7 @@ const createUser = async (userBody) => {
  */
 const loginUserWithEmailAndPassword = async (email, password) => {
     const user = await userService.getUserByEmail(email);
-    if (!user || user.password !== password) { // Note: In production, use bcrypt.compare(password, user.password)
+    if (!user || !(await user.isPasswordMatch(password))) {
         const error = new Error('Incorrect email or password');
         error.statusCode = httpStatus.UNAUTHORIZED;
         throw error;
@@ -40,16 +38,47 @@ const loginUserWithEmailAndPassword = async (email, password) => {
  * @returns {Promise<void>}
  */
 const logout = async (refreshToken) => {
-    // In a real implementation with Refresh Tokens:
-    // 1. Verify the refresh token
-    // 2. Remove it from the database (or Redis) blacklist/allowlist
-    // For now with stateless JWT, we can't "invalidate" it server-side without a blacklist mechanism.
-    // We'll just return successfully.
+    // In production: invalidate refresh token in Redis/DB
     return;
+};
+
+/**
+ * Reset password
+ * @param {string} resetPasswordToken
+ * @param {string} newPassword
+ * @returns {Promise}
+ */
+const resetPassword = async (userId, newPassword) => {
+    const user = await User.findById(userId);
+    if (!user) {
+        const error = new Error('User not found');
+        error.statusCode = httpStatus.NOT_FOUND;
+        throw error;
+    }
+    user.password = newPassword;
+    await user.save();
+};
+
+/**
+ * Verify email
+ * @param {string} userId
+ * @returns {Promise}
+ */
+const verifyEmail = async (userId) => {
+    const user = await User.findById(userId);
+    if (!user) {
+        const error = new Error('User not found');
+        error.statusCode = httpStatus.NOT_FOUND;
+        throw error;
+    }
+    user.isEmailVerified = true;
+    await user.save();
 };
 
 module.exports = {
     createUser,
     loginUserWithEmailAndPassword,
-    logout
+    logout,
+    resetPassword,
+    verifyEmail,
 };

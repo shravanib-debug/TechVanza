@@ -51,6 +51,31 @@ const listingSchema = mongoose.Schema(
             ref: 'User',
             required: true,
         },
+        sellerRole: {
+            type: String,
+            enum: ['generator', 'recycler'],
+            required: true,
+        },
+        sourceType: {
+            type: String,
+            enum: ['waste', 'recycled'],
+            required: true,
+        },
+        originalSource: {
+            generator: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'User',
+            },
+            processedBy: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'User',
+            },
+            processedDate: Date,
+            originalListingId: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'Listing',
+            },
+        },
         status: {
             type: String,
             enum: ['active', 'sold', 'expired'],
