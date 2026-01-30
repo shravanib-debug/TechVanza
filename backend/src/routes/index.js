@@ -13,6 +13,7 @@ const reviewRoute = require('./review.routes');
 const uploadRoute = require('./upload.routes');
 const recommendationRoute = require('./recommendation.routes');
 const adminRoute = require('./admin.routes');
+const wasteDetectionRoute = require('./wasteDetection.routes');
 
 router.use('/auth', authRoute);
 router.use('/users', userRoute);
@@ -26,5 +27,6 @@ router.use('/reviews', reviewRoute);
 router.use('/upload', uploadRoute);
 router.use('/recommendations', recommendationRoute);
 router.use('/admin', adminRoute);
+router.use('/waste', wasteDetectionRoute);
 
 module.exports = router;

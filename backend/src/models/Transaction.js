@@ -21,9 +21,13 @@ const transactionSchema = mongoose.Schema(
             type: Number,
             required: true,
         },
+        quantity: {
+            type: Number,
+            default: 1,
+        },
         status: {
             type: String,
-            enum: ['pending', 'accepted', 'rejected', 'completed', 'cancelled'],
+            enum: ['pending', 'accepted', 'shipped', 'delivered', 'completed', 'rejected', 'cancelled'],
             default: 'pending',
         },
         paymentId: {

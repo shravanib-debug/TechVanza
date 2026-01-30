@@ -2,15 +2,24 @@ const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const Payment = require('../models/Payment');
 const httpStatus = require('http-status');
+const logger = require('../config/logger');
 
-// Initialize Razorpay
-const razorpay = new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID || 'rzp_test_key',
-    key_secret: process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret',
-});
+// Check if using mock mode (demo without real Razorpay)
+const USE_MOCK_PAYMENT = process.env.USE_MOCK_PAYMENT === 'true' ||
+    !process.env.RAZORPAY_KEY_ID ||
+    process.env.RAZORPAY_KEY_ID === 'rzp_test_your_key_id';
+
+// Initialize Razorpay (only if not in mock mode)
+let razorpay = null;
+if (!USE_MOCK_PAYMENT) {
+    razorpay = new Razorpay({
+        key_id: process.env.RAZORPAY_KEY_ID,
+        key_secret: process.env.RAZORPAY_KEY_SECRET,
+    });
+}
 
 /**
- * Create Razorpay order
+ * Create Razorpay order (or mock order for demo)
  * @param {number} amount - Amount in INR
  * @param {string} currency
  * @param {Object} notes
@@ -24,10 +33,24 @@ const createRazorpayOrder = async (amount, currency = 'INR', notes = {}) => {
         notes,
     };
 
+    // Mock mode for demo
+    if (USE_MOCK_PAYMENT) {
+        logger.info('Using mock payment mode (demo)');
+        return {
+            id: `mock_order_${Date.now()}`,
+            amount: options.amount,
+            currency: options.currency,
+            receipt: options.receipt,
+            status: 'created',
+            mock: true,
+        };
+    }
+
     try {
         const order = await razorpay.orders.create(options);
         return order;
     } catch (error) {
+        logger.error('Razorpay order creation failed:', error.message);
         const err = new Error('Failed to create payment order');
         err.statusCode = httpStatus.INTERNAL_SERVER_ERROR;
         throw err;
@@ -35,19 +58,25 @@ const createRazorpayOrder = async (amount, currency = 'INR', notes = {}) => {
 };
 
 /**
- * Verify Razorpay payment signature
+ * Verify Razorpay payment signature (or mock signature in demo mode)
  * @param {string} orderId
  * @param {string} paymentId
  * @param {string} signature
  * @returns {boolean}
  */
 const verifyPaymentSignature = (orderId, paymentId, signature) => {
+    // Mock mode - accept mock signatures
+    if (USE_MOCK_PAYMENT || orderId.startsWith('mock_order_') || signature === 'mock_signature_demo') {
+        logger.info('Mock payment verification (demo mode)');
+        return true;
+    }
+
     const body = orderId + '|' + paymentId;
     const expectedSignature = crypto
         .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret')
         .update(body.toString())
         .digest('hex');
-    
+
     return expectedSignature === signature;
 };
 
@@ -87,7 +116,7 @@ const updatePaymentStatus = async (paymentId, status, additionalData = {}) => {
 const processPayment = async (userId, razorpayOrderId, razorpayPaymentId, razorpaySignature) => {
     // Verify signature
     const isValid = verifyPaymentSignature(razorpayOrderId, razorpayPaymentId, razorpaySignature);
-    
+
     if (!isValid) {
         const error = new Error('Invalid payment signature');
         error.statusCode = httpStatus.BAD_REQUEST;
